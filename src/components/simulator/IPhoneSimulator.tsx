@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   BarChart3,
   Calendar as CalendarIcon,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -21,15 +20,22 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  addPhotoAttachment,
   buildMonthGrid,
+  computeCalendarStreakSummary,
+  computeMonthStreakLayouts,
   computeScheduledReminders,
+  computeStatistics,
   countGraphemes,
   DailyDomainError,
   deleteNoteAndDraft,
+  detectStreakMilestone,
+  EMPTY_DAY_STREAK_LAYOUT,
   evaluateBiometricToggle,
   evaluateBiometricUnlock,
   formatTimeInZone,
   getDateKey,
+  getPhotosForDate,
   hasActiveDraft,
   hasCommittedNote,
   isFutureDate,
@@ -38,6 +44,7 @@ import {
   parseDateKey,
   performCancelCheckIn,
   performCheckIn,
+  removePhotoAttachment,
   resolveDayCheckInStatus,
   resolveInitialBiometricLockState,
   resolveSelectedDateAfterMonthSwitch,
@@ -49,6 +56,8 @@ import {
   type BiometricHardwareMode,
   type BiometricLockState,
   type DailyStoreState,
+  type NotePhotoDTO,
+  type PhotoPayloadInput,
   type ReminderKind,
   type VirtualClock,
 } from '../../core/dailyEngine';
@@ -65,6 +74,15 @@ import { NoteSearchView } from './NoteSearchView';
 import { RemindersSettingsSection } from './RemindersSettingsSection';
 import { BiometricAuthPromptModal, BiometricLockOverlay } from './BiometricLockOverlay';
 import { SecuritySettingsSection } from './SecuritySettingsSection';
+import { StreakConfettiOverlay, TodayStreakBadge } from './TodayStreakCounter';
+import { CalendarStreakHeader } from './CalendarStreakHeader';
+import {
+  compressImageFileToJpegPayload,
+  PhotoAttachmentStrip,
+  PhotoLightboxModal,
+  SimulatorCameraModal,
+  TodayPhotoThumbnails,
+} from './PhotoAttachmentStrip';
 
 const APP_ICON_URL = '/src/assets/images/daily_ios_app_icon_1797667369947.jpg';
 
@@ -161,9 +179,23 @@ export function IPhoneSimulator({
   const [showDeleteNoteModal, setShowDeleteNoteModal] = useState(false);
   const [showUnsavedExitModal, setShowUnsavedExitModal] = useState(false);
   const [copiedBanner, setCopiedBanner] = useState(false);
+  const [photoImporting, setPhotoImporting] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [showCameraModal, setShowCameraModal] = useState(false);
+  const [lightboxPhoto, setLightboxPhoto] = useState<{
+    photo: NotePhotoDTO;
+    editable: boolean;
+  } | null>(null);
 
   const debounceRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const milestoneTimerRef = useRef<number | null>(null);
+  const confettiTimerRef = useRef<number | null>(null);
+
+  const [streakPulseSeq, setStreakPulseSeq] = useState(0);
+  const [milestoneBurstSeq, setMilestoneBurstSeq] = useState(0);
+  const [celebratedMilestone, setCelebratedMilestone] = useState<number | null>(null);
+  const [confettiActive, setConfettiActive] = useState(false);
 
   const lang: AppLanguage = store.settings.language;
   const t = STRINGS[lang];
@@ -182,11 +214,23 @@ export function IPhoneSimulator({
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      if (milestoneTimerRef.current) window.clearTimeout(milestoneTimerRef.current);
+      if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
     };
   }, []);
 
+  useEffect(() => {
+    setCelebratedMilestone(null);
+    setConfettiActive(false);
+  }, [actualTodayKey]);
+
   const scheduledReminders = useMemo(
     () => computeScheduledReminders(store, clock),
+    [store, clock]
+  );
+
+  const todayAllTimeStats = useMemo(
+    () => computeStatistics(store, { kind: 'all' }, clock),
     [store, clock]
   );
 
@@ -217,6 +261,8 @@ export function IPhoneSimulator({
     }
     setEditorDirty(false);
     setCopiedBanner(false);
+    setPhotoError(null);
+    setShowCameraModal(false);
     setRoute({ screen: 'noteEditor', dateKey, originTab, returnToDetail, returnToSearch });
   };
 
@@ -409,12 +455,108 @@ export function IPhoneSimulator({
     }
   };
 
+  const handleAttachPhotoPayload = (dateKey: string, payload: PhotoPayloadInput) => {
+    setPhotoError(null);
+    try {
+      const result = addPhotoAttachment(store, dateKey, payload, clock, { simulateCommitFailure });
+      onStoreChange(result.nextState);
+    } catch (err) {
+      if (err instanceof DailyDomainError) {
+        if (err.code === 'PHOTO_LIMIT_EXCEEDED') {
+          setPhotoError(t.photosLimitExceeded);
+        } else if (err.code === 'FUTURE_DATE_NOT_ALLOWED') {
+          setPhotoError(t.msgFutureDate);
+        } else if (err.code === 'PHOTO_PROCESSING_FAILED') {
+          setPhotoError(t.photosProcessingFailed);
+        } else {
+          setPhotoError(t.saveErrorRetry);
+        }
+      } else {
+        setPhotoError(t.photosProcessingFailed);
+      }
+    }
+  };
+
+  const handleImportPhotoFiles = async (dateKey: string, files: FileList | File[]) => {
+    const fileArray = Array.from(files);
+    if (fileArray.length === 0) return;
+    setPhotoImporting(true);
+    setPhotoError(null);
+
+    let workingStore = store;
+    let firstError: string | null = null;
+
+    for (const file of fileArray) {
+      try {
+        const payload = await compressImageFileToJpegPayload(file);
+        const result = addPhotoAttachment(workingStore, dateKey, payload, clock, {
+          simulateCommitFailure,
+        });
+        workingStore = result.nextState;
+      } catch (err) {
+        if (!firstError) {
+          if (err instanceof DailyDomainError) {
+            if (err.code === 'PHOTO_LIMIT_EXCEEDED') {
+              firstError = t.photosLimitExceeded;
+            } else if (err.code === 'FUTURE_DATE_NOT_ALLOWED') {
+              firstError = t.msgFutureDate;
+            } else if (err.code === 'PERSISTENCE_FAILED') {
+              firstError = t.saveErrorRetry;
+            } else {
+              firstError = t.photosProcessingFailed;
+            }
+          } else {
+            firstError = t.photosProcessingFailed;
+          }
+        }
+      }
+    }
+
+    if (workingStore !== store) {
+      onStoreChange(workingStore);
+    }
+    setPhotoImporting(false);
+    if (firstError) {
+      setPhotoError(firstError);
+    }
+  };
+
+  const handleDeletePhoto = (dateKey: string, photoId: string) => {
+    setPhotoError(null);
+    try {
+      const next = removePhotoAttachment(store, dateKey, photoId, { simulateCommitFailure });
+      onStoreChange(next);
+    } catch {
+      setPhotoError(t.saveErrorRetry);
+    }
+  };
+
   const handleCheckIn = (targetDateKey: string) => {
+    const previousStreak = computeStatistics(store, { kind: 'all' }, clock).currentStreak;
     try {
       const result = performCheckIn(store, targetDateKey, clock, { simulateCommitFailure });
       onStoreChange(result.nextState);
       if (!result.alreadyCheckedIn) {
-        showToast({ text: t.msgCheckInSuccess, tone: 'success' });
+        const nextStreak = computeStatistics(result.nextState, { kind: 'all' }, clock).currentStreak;
+        const milestone = detectStreakMilestone(previousStreak, nextStreak, true);
+        if (milestone) {
+          if (milestoneTimerRef.current) window.clearTimeout(milestoneTimerRef.current);
+          if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
+          setCelebratedMilestone(milestone.milestone);
+          setMilestoneBurstSeq((seq) => seq + 1);
+          setConfettiActive(true);
+          confettiTimerRef.current = window.setTimeout(() => setConfettiActive(false), 2150);
+          milestoneTimerRef.current = window.setTimeout(() => setCelebratedMilestone(null), 2800);
+          showToast({
+            text: t.todayMilestoneCelebration.replace('{n}', String(milestone.milestone)),
+            tone: 'success',
+          });
+        } else {
+          if (nextStreak > previousStreak) {
+            setStreakPulseSeq((seq) => seq + 1);
+          }
+          showToast({ text: t.msgCheckInSuccess, tone: 'success' });
+        }
       }
     } catch (err) {
       if (err instanceof DailyDomainError && err.code === 'DATE_CHANGED') {
@@ -437,6 +579,10 @@ export function IPhoneSimulator({
       const next = performCancelCheckIn(store, targetDateKey, clock, { simulateCommitFailure });
       onStoreChange(next);
       setShowCancelCheckInModal(false);
+      if (milestoneTimerRef.current) window.clearTimeout(milestoneTimerRef.current);
+      if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
+      setCelebratedMilestone(null);
+      setConfettiActive(false);
       showToast({ text: t.msgCancelSuccess, tone: 'success' });
     } catch (err) {
       setShowCancelCheckInModal(false);
@@ -505,6 +651,14 @@ export function IPhoneSimulator({
   );
 
   const monthCells = useMemo(() => buildMonthGrid(calYear, calMonth), [calYear, calMonth]);
+  const calendarStreakSummary = useMemo(
+    () => computeCalendarStreakSummary(store, clock),
+    [store, clock]
+  );
+  const monthStreakLayouts = useMemo(
+    () => computeMonthStreakLayouts(monthCells, store, clock),
+    [monthCells, store, clock]
+  );
   const selectedRecord = store.records[selectedDateKey];
   const selectedDraft = store.drafts[selectedDateKey];
   const selectedStatus = resolveDayCheckInStatus(
@@ -539,6 +693,9 @@ export function IPhoneSimulator({
         <div
           className={`relative flex h-[690px] flex-col overflow-hidden rounded-[34px] transition-colors duration-200 ${phoneBg}`}
         >
+          {/* Milestone Confetti Overlay (non-interactive, auto-clears after burst) */}
+          <StreakConfettiOverlay active={confettiActive} burstKey={milestoneBurstSeq} />
+
           {/* iOS Status Bar */}
           <div className="flex h-11 shrink-0 items-center justify-between px-6 pt-1 text-xs font-semibold tabular-nums">
             <span>{statusBarTime}</span>
@@ -690,6 +847,25 @@ export function IPhoneSimulator({
                       </div>
                     </div>
 
+                    {/* Quiet On-Device Photo Attachment Strip */}
+                    <PhotoAttachmentStrip
+                      photos={getPhotosForDate(store, route.dateKey)}
+                      isEditable
+                      isImporting={photoImporting}
+                      errorMessage={photoError}
+                      lang={lang}
+                      isPhoneDark={isPhoneDark}
+                      onRequestCamera={() => {
+                        setPhotoError(null);
+                        setShowCameraModal(true);
+                      }}
+                      onImportFiles={(files) => {
+                        void handleImportPhotoFiles(route.dateKey, files);
+                      }}
+                      onSelectPhoto={(photo) => setLightboxPhoto({ photo, editable: true })}
+                      onDeletePhoto={(photoId) => handleDeletePhoto(route.dateKey, photoId)}
+                    />
+
                     {/* Save status row */}
                     <div className="text-xs">
                       {editorStatus.kind === 'saving' && (
@@ -750,9 +926,10 @@ export function IPhoneSimulator({
                       )}
                     </div>
 
-                    {/* Delete Note Action (only shown if note or draft exists per PRD §7) */}
+                    {/* Delete Note Action (shown if note, draft, or photos exist) */}
                     {(hasCommittedNote(store.records[route.dateKey]) ||
-                      hasActiveDraft(store.drafts[route.dateKey])) && (
+                      hasActiveDraft(store.drafts[route.dateKey]) ||
+                      getPhotosForDate(store, route.dateKey).length > 0) && (
                       <button
                         type="button"
                         onClick={() => setShowDeleteNoteModal(true)}
@@ -864,63 +1041,82 @@ export function IPhoneSimulator({
                       )}
 
                       {/* Note block */}
-                      <div className="flex flex-col gap-2.5">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-[15px] font-semibold">{t.detailNote}</h3>
-                          {!isFutureDetail && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openNoteEditor(dKey, 'calendar', true, Boolean(route.returnToSearch))
-                              }
-                              className={`min-h-[44px] px-1 text-sm font-semibold ${primaryText}`}
-                            >
-                              {hasCommittedNote(rec) || hasActiveDraft(draft) ? t.edit : t.createShort}
-                            </button>
-                          )}
-                        </div>
+                      {(() => {
+                        const dayPhotos = getPhotosForDate(store, dKey);
+                        const hasAnyNoteContent =
+                          hasCommittedNote(rec) || hasActiveDraft(draft) || dayPhotos.length > 0;
+                        return (
+                          <div className="flex flex-col gap-2.5">
+                            <div className="flex items-center justify-between">
+                              <h3 className="text-[15px] font-semibold">{t.detailNote}</h3>
+                              {!isFutureDetail && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openNoteEditor(dKey, 'calendar', true, Boolean(route.returnToSearch))
+                                  }
+                                  className={`min-h-[44px] px-1 text-sm font-semibold ${primaryText}`}
+                                >
+                                  {hasAnyNoteContent ? t.edit : t.createShort}
+                                </button>
+                              )}
+                            </div>
 
-                        {isFutureDetail ? (
-                          <div className={`rounded-[16px] p-4 text-xs ${cardSurface} ${mutedText}`}>
-                            {t.futureNoteLocked}
-                          </div>
-                        ) : hasCommittedNote(rec) ? (
-                          <div className={`rounded-[16px] p-4 ${cardSurface}`}>
-                            {hasActiveDraft(draft) && (
-                              <p className="mb-2 text-xs font-medium text-[#A65B16] dark:text-[#E09243]">
-                                {t.draftBanner}
-                              </p>
+                            {isFutureDetail ? (
+                              <div className={`rounded-[16px] p-4 text-xs ${cardSurface} ${mutedText}`}>
+                                {t.futureNoteLocked}
+                              </div>
+                            ) : hasCommittedNote(rec) ? (
+                              <div className={`rounded-[16px] p-4 ${cardSurface}`}>
+                                {hasActiveDraft(draft) && (
+                                  <p className="mb-2 text-xs font-medium text-[#A65B16] dark:text-[#E09243]">
+                                    {t.draftBanner}
+                                  </p>
+                                )}
+                                {rec?.noteTitle && (
+                                  <p className="mb-1.5 text-[15px] font-semibold">{rec.noteTitle}</p>
+                                )}
+                                <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                                  {rec?.noteContent}
+                                </p>
+                                {rec?.noteUpdatedAt && (
+                                  <p className={`mt-3 text-[11px] tabular-nums ${mutedText}`}>
+                                    {t.savedAt} ·{' '}
+                                    {formatTimeInZone(rec.noteUpdatedAt, clock.timeZone, clock.timeZone)}
+                                  </p>
+                                )}
+                              </div>
+                            ) : (
+                              <div className={`rounded-[16px] p-4 ${cardSurface}`}>
+                                <p className={`text-xs ${hasActiveDraft(draft) ? 'text-[#A65B16]' : mutedText}`}>
+                                  {hasActiveDraft(draft) ? t.draftBanner : t.emptyDayNote}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openNoteEditor(dKey, 'calendar', true, Boolean(route.returnToSearch))
+                                  }
+                                  className={`mt-2 min-h-[44px] text-sm font-semibold ${primaryText}`}
+                                >
+                                  {hasActiveDraft(draft) ? t.continueDraft : t.createNote}
+                                </button>
+                              </div>
                             )}
-                            {rec?.noteTitle && (
-                              <p className="mb-1.5 text-[15px] font-semibold">{rec.noteTitle}</p>
-                            )}
-                            <p className="whitespace-pre-wrap text-sm leading-relaxed">
-                              {rec?.noteContent}
-                            </p>
-                            {rec?.noteUpdatedAt && (
-                              <p className={`mt-3 text-[11px] tabular-nums ${mutedText}`}>
-                                {t.savedAt} ·{' '}
-                                {formatTimeInZone(rec.noteUpdatedAt, clock.timeZone, clock.timeZone)}
-                              </p>
+
+                            {!isFutureDetail && dayPhotos.length > 0 && (
+                              <PhotoAttachmentStrip
+                                photos={dayPhotos}
+                                isEditable={false}
+                                lang={lang}
+                                isPhoneDark={isPhoneDark}
+                                onSelectPhoto={(photo) =>
+                                  setLightboxPhoto({ photo, editable: false })
+                                }
+                              />
                             )}
                           </div>
-                        ) : (
-                          <div className={`rounded-[16px] p-4 ${cardSurface}`}>
-                            <p className={`text-xs ${hasActiveDraft(draft) ? 'text-[#A65B16]' : mutedText}`}>
-                              {hasActiveDraft(draft) ? t.draftBanner : t.emptyDayNote}
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openNoteEditor(dKey, 'calendar', true, Boolean(route.returnToSearch))
-                              }
-                              className={`mt-2 min-h-[44px] text-sm font-semibold ${primaryText}`}
-                            >
-                              {hasActiveDraft(draft) ? t.continueDraft : t.createNote}
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                        );
+                      })()}
                     </div>
                   );
                 })()}
@@ -928,16 +1124,28 @@ export function IPhoneSimulator({
                 {/* S01 – TODAY TAB */}
                 {route.screen === 'root' && activeTab === 'today' && (
                   <div className="daily-screen-enter flex flex-col gap-5">
-                    <div>
-                      <p className={`text-xs font-semibold ${primaryText}`}>
-                        {getGreeting(clock.nowMs, clock.timeZone, lang)}
-                      </p>
-                      <h1 className="mt-0.5 text-[32px] font-bold tracking-tight leading-tight">
-                        {t.todayTitle}
-                      </h1>
-                      <p className={`mt-0.5 text-sm tabular-nums ${mutedText}`}>
-                        {formatWeekday(displayedTodayKey, lang)}, {formatShortDate(displayedTodayKey, lang)}
-                      </p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className={`text-xs font-semibold ${primaryText}`}>
+                          {getGreeting(clock.nowMs, clock.timeZone, lang)}
+                        </p>
+                        <h1 className="mt-0.5 text-[32px] font-bold tracking-tight leading-tight">
+                          {t.todayTitle}
+                        </h1>
+                        <p className={`mt-0.5 text-sm tabular-nums ${mutedText}`}>
+                          {formatWeekday(displayedTodayKey, lang)}, {formatShortDate(displayedTodayKey, lang)}
+                        </p>
+                      </div>
+
+                      <TodayStreakBadge
+                        streak={todayAllTimeStats.currentStreak}
+                        isCheckedInToday={todayStatus === 'checkedIn'}
+                        isDark={isPhoneDark}
+                        lang={lang}
+                        pulseSeq={streakPulseSeq}
+                        milestoneSeq={milestoneBurstSeq}
+                        celebratedMilestone={celebratedMilestone}
+                      />
                     </div>
 
                     {/* Check-in Card (PRD S01 A/B) */}
@@ -996,70 +1204,87 @@ export function IPhoneSimulator({
                     </div>
 
                     {/* Today's Note Section */}
-                    <div className="flex flex-col gap-2.5">
-                      <div className="flex items-center justify-between">
-                        <h2 className="text-[15px] font-semibold">{t.todayNoteSection}</h2>
-                        <button
-                          type="button"
-                          onClick={() => openNoteEditor(displayedTodayKey, 'today')}
-                          className={`min-h-[44px] px-1 text-sm font-semibold ${primaryText}`}
-                        >
-                          {hasCommittedNote(todayRecord) || hasActiveDraft(todayDraft)
-                            ? t.edit
-                            : t.createShort}
-                        </button>
-                      </div>
+                    {(() => {
+                      const todayPhotos = getPhotosForDate(store, displayedTodayKey);
+                      const hasAnyTodayNote =
+                        hasCommittedNote(todayRecord) ||
+                        hasActiveDraft(todayDraft) ||
+                        todayPhotos.length > 0;
+                      return (
+                        <div className="flex flex-col gap-2.5">
+                          <div className="flex items-center justify-between">
+                            <h2 className="text-[15px] font-semibold">{t.todayNoteSection}</h2>
+                            <button
+                              type="button"
+                              onClick={() => openNoteEditor(displayedTodayKey, 'today')}
+                              className={`min-h-[44px] px-1 text-sm font-semibold ${primaryText}`}
+                            >
+                              {hasAnyTodayNote ? t.edit : t.createShort}
+                            </button>
+                          </div>
 
-                      {hasActiveDraft(todayDraft) && (
-                        <button
-                          type="button"
-                          onClick={() => openNoteEditor(displayedTodayKey, 'today')}
-                          className={`flex items-center justify-between rounded-[12px] px-3.5 py-2.5 text-left text-xs font-medium ${noteSoftBg}`}
-                        >
-                          <span>{t.draftBanner}</span>
-                          <span className="font-semibold underline">{t.continueDraft}</span>
-                        </button>
-                      )}
-
-                      {hasCommittedNote(todayRecord) ? (
-                        <button
-                          type="button"
-                          onClick={() => openNoteEditor(displayedTodayKey, 'today')}
-                          className={`w-full rounded-[16px] p-4 text-left transition-colors ${cardSurface}`}
-                        >
-                          {todayRecord?.noteTitle && (
-                            <p className="truncate text-[15px] font-semibold">
-                              {todayRecord.noteTitle}
-                            </p>
+                          {hasActiveDraft(todayDraft) && (
+                            <button
+                              type="button"
+                              onClick={() => openNoteEditor(displayedTodayKey, 'today')}
+                              className={`flex items-center justify-between rounded-[12px] px-3.5 py-2.5 text-left text-xs font-medium ${noteSoftBg}`}
+                            >
+                              <span>{t.draftBanner}</span>
+                              <span className="font-semibold underline">{t.continueDraft}</span>
+                            </button>
                           )}
-                          <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed opacity-90">
-                            {todayRecord?.noteContent}
-                          </p>
-                          {todayRecord?.noteUpdatedAt && (
-                            <p className={`mt-2.5 text-[11px] tabular-nums ${mutedText}`}>
-                              {t.savedAt} ·{' '}
-                              {formatTimeInZone(
-                                todayRecord.noteUpdatedAt,
-                                clock.timeZone,
-                                clock.timeZone
+
+                          {hasCommittedNote(todayRecord) ? (
+                            <button
+                              type="button"
+                              onClick={() => openNoteEditor(displayedTodayKey, 'today')}
+                              className={`w-full rounded-[16px] p-4 text-left transition-colors ${cardSurface}`}
+                            >
+                              {todayRecord?.noteTitle && (
+                                <p className="truncate text-[15px] font-semibold">
+                                  {todayRecord.noteTitle}
+                                </p>
                               )}
-                            </p>
+                              <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed opacity-90">
+                                {todayRecord?.noteContent}
+                              </p>
+                              <TodayPhotoThumbnails
+                                photos={todayPhotos}
+                                lang={lang}
+                                isPhoneDark={isPhoneDark}
+                              />
+                              {todayRecord?.noteUpdatedAt && (
+                                <p className={`mt-2.5 text-[11px] tabular-nums ${mutedText}`}>
+                                  {t.savedAt} ·{' '}
+                                  {formatTimeInZone(
+                                    todayRecord.noteUpdatedAt,
+                                    clock.timeZone,
+                                    clock.timeZone
+                                  )}
+                                </p>
+                              )}
+                            </button>
+                          ) : (
+                            <div className={`rounded-[16px] p-4 ${cardSurface}`}>
+                              <p className="text-[15px] font-semibold">{t.noNoteTitle}</p>
+                              <p className={`mt-1 text-xs ${mutedText}`}>{t.noNoteSubtitle}</p>
+                              <TodayPhotoThumbnails
+                                photos={todayPhotos}
+                                lang={lang}
+                                isPhoneDark={isPhoneDark}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => openNoteEditor(displayedTodayKey, 'today')}
+                                className={`mt-2 min-h-[44px] text-sm font-semibold ${primaryText}`}
+                              >
+                                {t.createNoteCta}
+                              </button>
+                            </div>
                           )}
-                        </button>
-                      ) : (
-                        <div className={`rounded-[16px] p-4 ${cardSurface}`}>
-                          <p className="text-[15px] font-semibold">{t.noNoteTitle}</p>
-                          <p className={`mt-1 text-xs ${mutedText}`}>{t.noNoteSubtitle}</p>
-                          <button
-                            type="button"
-                            onClick={() => openNoteEditor(displayedTodayKey, 'today')}
-                            className={`mt-2 min-h-[44px] text-sm font-semibold ${primaryText}`}
-                          >
-                            {t.createNoteCta}
-                          </button>
                         </div>
-                      )}
-                    </div>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -1088,6 +1313,16 @@ export function IPhoneSimulator({
                         </button>
                       </div>
                     </div>
+
+                    {/* Prominent Streak Summary Header (Duolingo / Apple Health inspired) */}
+                    <CalendarStreakHeader
+                      summary={calendarStreakSummary}
+                      pulseSeq={streakPulseSeq}
+                      language={lang}
+                      cardSurface={cardSurface}
+                      mutedText={mutedText}
+                      primaryText={primaryText}
+                    />
 
                     <div className={`rounded-[16px] p-3.5 ${cardSurface}`}>
                       <div className="mb-3 flex items-center justify-between">
@@ -1130,58 +1365,110 @@ export function IPhoneSimulator({
                         ))}
                       </div>
 
-                      {/* Day cells */}
-                      <div className="grid grid-cols-7 gap-y-1">
+                      {/* Zero-gap connected streak grid */}
+                      <div data-testid="calendar-streak-grid" className="grid grid-cols-7 gap-x-0 gap-y-1.5">
                         {monthCells.map((key, idx) => {
                           if (!key) {
-                            return <div key={`blank-${idx}`} className="h-11" />;
+                            return <div key={`blank-${idx}`} className="h-[46px]" />;
                           }
                           const rec = store.records[key];
-                          const checked = Boolean(rec?.isCheckedIn);
+                          const layout = monthStreakLayouts[key] ?? EMPTY_DAY_STREAK_LAYOUT;
+                          const dayStatus = resolveDayCheckInStatus(
+                            key,
+                            rec,
+                            actualTodayKey,
+                            store.settings.trackingStartDate
+                          );
+                          const checked = layout.isCheckedIn;
                           const noted = hasCommittedNote(rec);
                           const isSelected = key === selectedDateKey;
                           const isTodayCell = key === actualTodayKey;
-                          const future = isFutureDate(key, actualTodayKey);
+                          const isMissed = dayStatus === 'missed';
+                          const future = dayStatus === 'future';
                           const dayNum = parseDateKey(key)?.day ?? '';
+
+                          const leftRadiusClass = layout.connectLeft
+                            ? 'rounded-l-none ml-0'
+                            : layout.continuesFromPrevious
+                              ? 'rounded-l-[9px] ml-[1px]'
+                              : 'rounded-l-full ml-1';
+
+                          const rightRadiusClass = layout.connectRight
+                            ? 'rounded-r-none mr-0'
+                            : layout.continuesToNext
+                              ? 'rounded-r-[9px] mr-[1px]'
+                              : 'rounded-r-full mr-1';
+
+                          const bandBg = isPhoneDark ? 'bg-[#22A06B]' : 'bg-[#167854]';
+                          const selectedIdleBg = isPhoneDark
+                            ? 'bg-[#252827] ring-2 ring-[#22A06B]'
+                            : 'bg-[#F1F4F2] ring-2 ring-[#167854]';
+                          const todayIdleBg = isPhoneDark
+                            ? 'bg-[#16382B] text-[#22A06B] ring-2 ring-[#22A06B]'
+                            : 'bg-[#E7F3EE] text-[#167854] ring-2 ring-[#167854]';
 
                           return (
                             <button
                               key={key}
                               type="button"
-                              aria-label={`${formatShortDate(key, lang)}${checked ? `, ${t.legendChecked}` : ''}${noted ? `, ${t.legendNote}` : ''}`}
+                              data-date-key={key}
+                              data-checked={checked ? 'true' : 'false'}
+                              data-connect-left={layout.connectLeft ? 'true' : 'false'}
+                              data-connect-right={layout.connectRight ? 'true' : 'false'}
+                              aria-label={`${formatShortDate(key, lang)}${
+                                checked
+                                  ? `, ${t.legendChecked}`
+                                  : isMissed
+                                    ? `, ${t.statusMissed}`
+                                    : ''
+                              }${noted ? `, ${t.legendNote}` : ''}`}
                               onClick={() => setSelectedDateKey(key)}
-                              className="flex h-11 flex-col items-center justify-center gap-0.5 rounded-lg"
+                              className="flex h-[46px] flex-col items-center justify-center focus:outline-none"
                             >
-                              <span
-                                className={`relative flex h-8 w-8 items-center justify-center rounded-full text-xs tabular-nums transition-colors ${
-                                  isSelected
-                                    ? `${primaryBg} font-bold`
-                                    : checked
-                                      ? `${primarySoftBg} font-semibold`
-                                      : isTodayCell
-                                        ? `font-bold ring-1 ring-[#167854] ${primaryText}`
-                                        : future
-                                          ? 'opacity-45'
-                                          : ''
-                                }`}
-                              >
-                                {dayNum}
-                                {checked && (
+                              <span className="relative flex h-9 w-full items-center justify-center">
+                                {checked ? (
                                   <span
-                                    aria-hidden="true"
-                                    className={`absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full ${
-                                      isSelected
-                                        ? 'bg-white text-[#167854]'
-                                        : 'bg-[#167854] text-white'
+                                    className={`flex h-9 w-full items-center justify-center transition-all duration-300 ease-out ${bandBg} ${leftRadiusClass} ${rightRadiusClass} ${
+                                      isTodayCell && streakPulseSeq > 0 ? 'daily-calendar-streak-in' : ''
                                     }`}
                                   >
-                                    <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                    <span
+                                      className={`flex h-[30px] w-[30px] items-center justify-center rounded-full text-xs font-bold text-white tabular-nums transition-transform ${
+                                        isSelected
+                                          ? 'bg-black/15 ring-2 ring-white'
+                                          : isTodayCell
+                                            ? 'ring-[1.5px] ring-white/85'
+                                            : ''
+                                      }`}
+                                    >
+                                      {dayNum}
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <span
+                                    className={`flex items-center justify-center rounded-full text-xs tabular-nums transition-colors ${
+                                      isTodayCell
+                                        ? `h-[34px] w-[34px] font-bold ${todayIdleBg} ${
+                                            isSelected ? 'ring-[2.5px]' : ''
+                                          }`
+                                        : isSelected
+                                          ? `h-[34px] w-[34px] font-bold ${selectedIdleBg}`
+                                          : isMissed
+                                            ? 'h-8 w-8 border border-dashed border-[#A65B16]/55 text-[#5C6B67] dark:border-[#E09243]/55 dark:text-[#9EABA7]'
+                                            : future
+                                              ? 'h-8 w-8 opacity-35'
+                                              : 'h-8 w-8 opacity-80'
+                                    }`}
+                                  >
+                                    {dayNum}
                                   </span>
                                 )}
                               </span>
+
+                              {/* Independent committed-note dot */}
                               <span
                                 aria-hidden="true"
-                                className={`h-1.5 w-1.5 rounded-full ${
+                                className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
                                   noted ? 'bg-[#A65B16] dark:bg-[#E09243]' : 'bg-transparent'
                                 }`}
                               />
@@ -1191,10 +1478,18 @@ export function IPhoneSimulator({
                       </div>
 
                       {/* Legend */}
-                      <div className="mt-3 flex items-center gap-4 border-t border-black/8 pt-2.5 text-[11px] dark:border-white/10">
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-black/8 pt-2.5 text-[11px] dark:border-white/10">
                         <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
-                          <CheckCircle2 className={`h-3.5 w-3.5 ${primaryText}`} />
-                          {t.legendChecked}
+                          <span
+                            className={`h-2.5 w-5 rounded-full ${
+                              isPhoneDark ? 'bg-[#22A06B]' : 'bg-[#167854]'
+                            }`}
+                          />
+                          {t.legendStreak}
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
+                          <span className="h-3 w-3 rounded-full border border-dashed border-[#A65B16]/70 dark:border-[#E09243]/70" />
+                          {t.legendMissed}
                         </span>
                         <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
                           <span className="h-2 w-2 rounded-full bg-[#A65B16] dark:bg-[#E09243]" />
@@ -1641,6 +1936,41 @@ export function IPhoneSimulator({
                   </div>
                 </div>
               )}
+              {/* On-Device Camera Capture Sheet (Mirrors CameraCaptureView.swift) */}
+              <SimulatorCameraModal
+                open={showCameraModal && route.screen === 'noteEditor'}
+                dateLabel={route.screen === 'noteEditor' ? formatShortDate(route.dateKey, lang) : ''}
+                lang={lang}
+                initialSceneIndex={
+                  route.screen === 'noteEditor'
+                    ? getPhotosForDate(store, route.dateKey).length
+                    : 0
+                }
+                onCapture={(payload) => {
+                  if (route.screen === 'noteEditor') {
+                    handleAttachPhotoPayload(route.dateKey, payload);
+                  }
+                }}
+                onImportFile={(file) => {
+                  if (route.screen === 'noteEditor') {
+                    void handleImportPhotoFiles(route.dateKey, [file]);
+                  }
+                }}
+                onClose={() => setShowCameraModal(false)}
+              />
+
+              {/* Full-Screen Photo Lightbox Viewer (Mirrors PhotoLightboxView.swift) */}
+              <PhotoLightboxModal
+                photo={lightboxPhoto?.photo ?? null}
+                lang={lang}
+                onClose={() => setLightboxPhoto(null)}
+                onDelete={
+                  lightboxPhoto?.editable && route.screen === 'noteEditor'
+                    ? (photoId) => handleDeletePhoto(route.dateKey, photoId)
+                    : undefined
+                }
+              />
+
               {/* Full-Screen Biometric Lock & Multitasking Privacy Shield */}
               <BiometricLockOverlay
                 isLocked={lockState.isLocked}

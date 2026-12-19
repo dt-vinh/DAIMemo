@@ -67,10 +67,151 @@
   animation: dailySheetSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes dailyStreakPulseScale {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.07);
+  }
+  70% {
+    transform: scale(0.99);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dailyStreakMilestonePulse {
+  0% {
+    transform: scale(1);
+  }
+  26% {
+    transform: scale(1.11);
+  }
+  52% {
+    transform: scale(0.98);
+  }
+  76% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dailyStreakRingWave {
+  0% {
+    opacity: 0.62;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes dailyStreakNumPop {
+  0% {
+    opacity: 0.45;
+    transform: translateY(5px) scale(0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dailyMilestoneBadgeEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dailyConfettiBurst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.65);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(var(--cx-peak), var(--cy-peak), 0) rotate(var(--cr-mid)) scale(1);
+  }
+  78% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cx-end), var(--cy-end), 0) rotate(var(--cr-end)) scale(0.85);
+  }
+}
+
+.daily-streak-pulse {
+  animation: dailyStreakPulseScale 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.daily-streak-milestone-pulse {
+  animation: dailyStreakMilestonePulse 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.daily-streak-ring {
+  animation: dailyStreakRingWave 740ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.daily-streak-ring-delayed {
+  animation: dailyStreakRingWave 900ms cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
+}
+
+.daily-streak-num-pop {
+  animation: dailyStreakNumPop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.daily-milestone-pill {
+  animation: dailyMilestoneBadgeEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes dailyCalendarStreakBandIn {
+  0% {
+    opacity: 0.55;
+    transform: scaleX(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.daily-confetti-piece {
+  animation: dailyConfettiBurst var(--c-dur, 1850ms) cubic-bezier(0.18, 0.78, 0.32, 1) var(--c-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+
+.daily-calendar-streak-in {
+  animation: dailyCalendarStreakBandIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .daily-screen-enter,
   .daily-check-pop,
-  .daily-sheet-enter {
+  .daily-sheet-enter,
+  .daily-streak-pulse,
+  .daily-streak-milestone-pulse,
+  .daily-streak-ring,
+  .daily-streak-ring-delayed,
+  .daily-streak-num-pop,
+  .daily-milestone-pill,
+  .daily-confetti-piece,
+  .daily-calendar-streak-in {
     animation: none;
   }
 }
+

@@ -23,6 +23,35 @@ struct DailySnapshot: Equatable, Sendable {
     let draftTitle: String?
     let draftContent: String?
     let draftUpdatedAt: Date?
+    let photos: [NotePhotoSnapshot]
+
+    init(
+        dateKey: String,
+        isCheckedIn: Bool,
+        checkInAt: Date?,
+        checkInTimeZone: String?,
+        noteTitle: String?,
+        noteContent: String?,
+        noteCreatedAt: Date?,
+        noteUpdatedAt: Date?,
+        draftTitle: String?,
+        draftContent: String?,
+        draftUpdatedAt: Date?,
+        photos: [NotePhotoSnapshot] = []
+    ) {
+        self.dateKey = dateKey
+        self.isCheckedIn = isCheckedIn
+        self.checkInAt = checkInAt
+        self.checkInTimeZone = checkInTimeZone
+        self.noteTitle = noteTitle
+        self.noteContent = noteContent
+        self.noteCreatedAt = noteCreatedAt
+        self.noteUpdatedAt = noteUpdatedAt
+        self.draftTitle = draftTitle
+        self.draftContent = draftContent
+        self.draftUpdatedAt = draftUpdatedAt
+        self.photos = photos
+    }
 
     var hasCommittedNote: Bool {
         guard let content = noteContent else { return false }
@@ -31,6 +60,10 @@ struct DailySnapshot: Equatable, Sendable {
 
     var hasDraft: Bool {
         draftUpdatedAt != nil && (!(draftTitle ?? "").isEmpty || !(draftContent ?? "").isEmpty)
+    }
+
+    var hasPhotos: Bool {
+        !photos.isEmpty
     }
 
     static func empty(dateKey: String) -> DailySnapshot {
@@ -45,7 +78,8 @@ struct DailySnapshot: Equatable, Sendable {
             noteUpdatedAt: nil,
             draftTitle: nil,
             draftContent: nil,
-            draftUpdatedAt: nil
+            draftUpdatedAt: nil,
+            photos: []
         )
     }
 }

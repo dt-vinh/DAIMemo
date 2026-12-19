@@ -8,6 +8,7 @@ import SwiftData
 @MainActor
 final class SwiftDataDailyRepository: DailyRepositoryProtocol {
     private let modelContext: ModelContext
+    private let photoProcessor: PhotoProcessingProtocol
     private var isMutatingCheckIn = false
 
     /// Test-only failure injection hook used by unit/UI tests to verify AC09 and AC25.
@@ -15,8 +16,12 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
 
     private(set) var dataRevision: Int = 0
 
-    init(modelContext: ModelContext) {
+    init(
+        modelContext: ModelContext,
+        photoProcessor: PhotoProcessingProtocol = OnDevicePhotoProcessor()
+    ) {
         self.modelContext = modelContext
+        self.photoProcessor = photoProcessor
         self.modelContext.autosaveEnabled = false
     }
 
@@ -92,7 +97,8 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
     func snapshot(for dateKey: String) throws -> DailySnapshot {
         let record = try fetchRecord(dateKey: dateKey)
         let draft = try fetchDraft(dateKey: dateKey)
-        return makeSnapshot(dateKey: dateKey, record: record, draft: draft)
+        let photos = try fetchPhotos(dateKey: dateKey)
+        return makeSnapshot(dateKey: dateKey, record: record, draft: draft, photos: photos)
     }
 
     func snapshots(forYear year: Int, month: Int) throws -> [String: DailySnapshot] {
@@ -103,9 +109,13 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
         let draftDescriptor = FetchDescriptor<NoteDraft>(
             predicate: #Predicate { $0.dateKey.starts(with: prefix) }
         )
+        let photoDescriptor = FetchDescriptor<NotePhotoAttachment>(
+            predicate: #Predicate { $0.dateKey.starts(with: prefix) }
+        )
 
         let records = try modelContext.fetch(recordDescriptor)
         let drafts = try modelContext.fetch(draftDescriptor)
+        let photos = try modelContext.fetch(photoDescriptor)
 
         var recordMap: [String: DailyRecord] = [:]
         for record in records { recordMap[record.dateKey] = record }
@@ -113,10 +123,21 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
         var draftMap: [String: NoteDraft] = [:]
         for draft in drafts { draftMap[draft.dateKey] = draft }
 
-        let allKeys = Set(recordMap.keys).union(draftMap.keys)
+        var photoMap: [String: [NotePhotoAttachment]] = [:]
+        for photo in photos {
+            photoMap[photo.dateKey, default: []].append(photo)
+        }
+
+        let allKeys = Set(recordMap.keys).union(draftMap.keys).union(photoMap.keys)
         var result: [String: DailySnapshot] = [:]
         for key in allKeys {
-            result[key] = makeSnapshot(dateKey: key, record: recordMap[key], draft: draftMap[key])
+            let dayPhotos = sortedPhotos(photoMap[key] ?? [])
+            result[key] = makeSnapshot(
+                dateKey: key,
+                record: recordMap[key],
+                draft: draftMap[key],
+                photos: dayPhotos
+            )
         }
         return result
     }
@@ -124,6 +145,7 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
     func allSnapshots() throws -> [DailySnapshot] {
         let records = try modelContext.fetch(FetchDescriptor<DailyRecord>())
         let drafts = try modelContext.fetch(FetchDescriptor<NoteDraft>())
+        let photos = try modelContext.fetch(FetchDescriptor<NotePhotoAttachment>())
 
         var recordMap: [String: DailyRecord] = [:]
         for record in records { recordMap[record.dateKey] = record }
@@ -131,10 +153,22 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
         var draftMap: [String: NoteDraft] = [:]
         for draft in drafts { draftMap[draft.dateKey] = draft }
 
-        let allKeys = Set(recordMap.keys).union(draftMap.keys)
+        var photoMap: [String: [NotePhotoAttachment]] = [:]
+        for photo in photos {
+            photoMap[photo.dateKey, default: []].append(photo)
+        }
+
+        let allKeys = Set(recordMap.keys).union(draftMap.keys).union(photoMap.keys)
         return allKeys
             .sorted(by: >)
-            .map { makeSnapshot(dateKey: $0, record: recordMap[$0], draft: draftMap[$0]) }
+            .map { key in
+                makeSnapshot(
+                    dateKey: key,
+                    record: recordMap[key],
+                    draft: draftMap[key],
+                    photos: sortedPhotos(photoMap[key] ?? [])
+                )
+            }
     }
 
     // MARK: - Check-In (F02)
@@ -162,7 +196,8 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
         // BR-01 & AC03: Already checked in -> idempotent, never overwrite checkInAt or throw duplicate error
         if let existing, existing.isCheckedIn {
             let draft = try fetchDraft(dateKey: actualTodayKey)
-            return makeSnapshot(dateKey: actualTodayKey, record: existing, draft: draft)
+            let photos = try fetchPhotos(dateKey: actualTodayKey)
+            return makeSnapshot(dateKey: actualTodayKey, record: existing, draft: draft, photos: photos)
         }
 
         let now = clock.now
@@ -189,7 +224,8 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
 
         try commitOrRollback()
         let draft = try fetchDraft(dateKey: actualTodayKey)
-        return makeSnapshot(dateKey: actualTodayKey, record: record, draft: draft)
+        let photos = try fetchPhotos(dateKey: actualTodayKey)
+        return makeSnapshot(dateKey: actualTodayKey, record: record, draft: draft, photos: photos)
     }
 
     func cancelCheckIn(expectedTodayKey: String, clock: ClockProviding) throws -> DailySnapshot {
@@ -206,7 +242,8 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
 
         guard let existing = try fetchRecord(dateKey: actualTodayKey) else {
             let draft = try fetchDraft(dateKey: actualTodayKey)
-            return makeSnapshot(dateKey: actualTodayKey, record: nil, draft: draft)
+            let photos = try fetchPhotos(dateKey: actualTodayKey)
+            return makeSnapshot(dateKey: actualTodayKey, record: nil, draft: draft, photos: photos)
         }
 
         let now = clock.now
@@ -215,7 +252,7 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
         existing.checkInTimeZone = nil
         existing.updatedAt = now
 
-        // BR-10: Clean up empty record if no official note remains (trackingStartDate is independent)
+        // BR-10: Clean up empty record if no official note remains (trackingStartDate and photos are independent)
         if existing.isEmptyRecord {
             modelContext.delete(existing)
         }
@@ -223,7 +260,8 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
         try commitOrRollback()
         let postRecord = try fetchRecord(dateKey: actualTodayKey)
         let draft = try fetchDraft(dateKey: actualTodayKey)
-        return makeSnapshot(dateKey: actualTodayKey, record: postRecord, draft: draft)
+        let photos = try fetchPhotos(dateKey: actualTodayKey)
+        return makeSnapshot(dateKey: actualTodayKey, record: postRecord, draft: draft, photos: photos)
     }
 
     // MARK: - Notes & Drafts (F03–F04)
@@ -282,7 +320,8 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
             }
             try commitOrRollback()
             let updatedDraft = try fetchDraft(dateKey: dateKey)
-            return .savedDraft(makeSnapshot(dateKey: dateKey, record: existingRecord, draft: updatedDraft))
+            let photos = try fetchPhotos(dateKey: dateKey)
+            return .savedDraft(makeSnapshot(dateKey: dateKey, record: existingRecord, draft: updatedDraft, photos: photos))
 
         case let .valid(optionalTitle, validContent):
             // Upsert official note and remove any stale draft in the same atomic transaction (PRD §11.1)
@@ -320,16 +359,22 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
             }
 
             try commitOrRollback()
-            return .committed(makeSnapshot(dateKey: dateKey, record: record, draft: nil))
+            let photos = try fetchPhotos(dateKey: dateKey)
+            return .committed(makeSnapshot(dateKey: dateKey, record: record, draft: nil, photos: photos))
         }
     }
 
     func deleteNoteAndDraft(for dateKey: String) throws -> DailySnapshot {
         let existingRecord = try fetchRecord(dateKey: dateKey)
         let existingDraft = try fetchDraft(dateKey: dateKey)
+        let existingPhotos = try fetchPhotos(dateKey: dateKey)
 
         if let existingDraft {
             modelContext.delete(existingDraft)
+        }
+
+        for photo in existingPhotos {
+            modelContext.delete(photo)
         }
 
         if let existingRecord {
@@ -345,8 +390,60 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
         }
 
         try commitOrRollback()
+
         let postRecord = try fetchRecord(dateKey: dateKey)
-        return makeSnapshot(dateKey: dateKey, record: postRecord, draft: nil)
+        return makeSnapshot(dateKey: dateKey, record: postRecord, draft: nil, photos: [])
+    }
+
+    // MARK: - Photo Attachments (Offline, On-Device SwiftData Binary Storage)
+
+    func addPhotoAttachment(
+        for dateKey: String,
+        imageData: Data,
+        clock: ClockProviding
+    ) throws -> DailySnapshot {
+        let todayKey = DateKeyService.todayKey(clock: clock)
+        // BR-06 & BR-09 & AC26: Block adding photos to future dates
+        if DateKeyService.isFuture(dateKey, relativeTo: todayKey) {
+            throw DailyError.futureDateNotAllowed
+        }
+
+        let existingPhotos = try fetchPhotos(dateKey: dateKey)
+        guard existingPhotos.count < NoteConstraints.maxPhotosPerDay else {
+            throw DailyError.photoLimitExceeded(max: NoteConstraints.maxPhotosPerDay)
+        }
+
+        let payload = try photoProcessor.process(rawImageData: imageData)
+        let nextOrder = (existingPhotos.map(\.sortOrder).max() ?? -1) + 1
+
+        let attachment = NotePhotoAttachment(
+            id: UUID(),
+            dateKey: dateKey,
+            imageData: payload.jpegData,
+            thumbnailData: payload.thumbnailData,
+            createdAt: clock.now,
+            pixelWidth: payload.pixelWidth,
+            pixelHeight: payload.pixelHeight,
+            byteSize: payload.jpegData.count,
+            sortOrder: nextOrder
+        )
+        modelContext.insert(attachment)
+        try commitOrRollback()
+
+        return try snapshot(for: dateKey)
+    }
+
+    func removePhotoAttachment(id: UUID, dateKey: String) throws -> DailySnapshot {
+        let descriptor = FetchDescriptor<NotePhotoAttachment>(
+            predicate: #Predicate { $0.id == id && $0.dateKey == dateKey }
+        )
+        guard let existing = try modelContext.fetch(descriptor).first else {
+            return try snapshot(for: dateKey)
+        }
+
+        modelContext.delete(existing)
+        try commitOrRollback()
+        return try snapshot(for: dateKey)
     }
 
     // MARK: - Internal Helpers
@@ -373,6 +470,23 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
         return try modelContext.fetch(descriptor).first
     }
 
+    private func fetchPhotos(dateKey: String) throws -> [NotePhotoAttachment] {
+        let descriptor = FetchDescriptor<NotePhotoAttachment>(
+            predicate: #Predicate { $0.dateKey == dateKey }
+        )
+        let photos = try modelContext.fetch(descriptor)
+        return sortedPhotos(photos)
+    }
+
+    private func sortedPhotos(_ photos: [NotePhotoAttachment]) -> [NotePhotoAttachment] {
+        photos.sorted { lhs, rhs in
+            if lhs.sortOrder != rhs.sortOrder {
+                return lhs.sortOrder < rhs.sortOrder
+            }
+            return lhs.createdAt < rhs.createdAt
+        }
+    }
+
     private func commitOrRollback() throws {
         if shouldSimulateCommitFailure {
             modelContext.rollback()
@@ -390,9 +504,23 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
     private func makeSnapshot(
         dateKey: String,
         record: DailyRecord?,
-        draft: NoteDraft?
+        draft: NoteDraft?,
+        photos: [NotePhotoAttachment] = []
     ) -> DailySnapshot {
-        DailySnapshot(
+        let photoSnapshots = photos.map { attachment in
+            NotePhotoSnapshot(
+                id: attachment.id,
+                dateKey: attachment.dateKey,
+                imageData: attachment.imageData,
+                thumbnailData: attachment.thumbnailData,
+                createdAt: attachment.createdAt,
+                pixelWidth: attachment.pixelWidth,
+                pixelHeight: attachment.pixelHeight,
+                byteSize: attachment.byteSize,
+                sortOrder: attachment.sortOrder
+            )
+        }
+        return DailySnapshot(
             dateKey: dateKey,
             isCheckedIn: record?.isCheckedIn ?? false,
             checkInAt: record?.checkInAt,
@@ -403,7 +531,8 @@ final class SwiftDataDailyRepository: DailyRepositoryProtocol {
             noteUpdatedAt: record?.noteUpdatedAt,
             draftTitle: draft?.title,
             draftContent: draft?.content,
-            draftUpdatedAt: draft?.updatedAt
+            draftUpdatedAt: draft?.updatedAt,
+            photos: photoSnapshots
         )
     }
 }

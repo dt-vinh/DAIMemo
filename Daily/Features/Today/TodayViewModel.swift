@@ -13,12 +13,17 @@ final class TodayViewModel {
     private(set) var todayKey: String
     private(set) var trackingStartDate: String
     private(set) var snapshot: DailySnapshot
+    private(set) var currentStreak: Int = 0
     private(set) var isSavingCheckIn: Bool = false
     private(set) var checkInSuccessCount: Int = 0
+    private(set) var streakPulseTrigger: Int = 0
+    private(set) var milestoneCelebrationTrigger: Int = 0
+    private(set) var celebratedMilestone: Int?
     var showCancelConfirmation: Bool = false
     var toast: ToastMessage?
 
     private var toastDismissTask: Task<Void, Never>?
+    private var milestoneDismissTask: Task<Void, Never>?
 
     init(
         repository: DailyRepositoryProtocol,
@@ -62,6 +67,13 @@ final class TodayViewModel {
             let settings = try repository.loadOrInitializeSettings(clock: clock)
             trackingStartDate = settings.trackingStartDate
             snapshot = try repository.snapshot(for: latestKey)
+            let allSnapshots = try repository.allSnapshots()
+            currentStreak = StatisticsService.compute(
+                snapshots: allSnapshots,
+                trackingStartDate: settings.trackingStartDate,
+                period: .all,
+                clock: clock
+            ).currentStreak
         } catch {
             showToast(
                 text: localization.string("msg.save_error"),
@@ -79,13 +91,40 @@ final class TodayViewModel {
         defer { isSavingCheckIn = false }
 
         let wasCheckedIn = snapshot.isCheckedIn
+        let previousStreak = currentStreak
         do {
             let updated = try repository.checkIn(expectedTodayKey: todayKey, clock: clock)
             snapshot = updated
+            let allSnapshots = try repository.allSnapshots()
+            let updatedStreak = StatisticsService.compute(
+                snapshots: allSnapshots,
+                trackingStartDate: trackingStartDate,
+                period: .all,
+                clock: clock
+            ).currentStreak
+            currentStreak = updatedStreak
+
             if !wasCheckedIn && updated.isCheckedIn {
-                checkInSuccessCount += 1
+                if let milestoneEvent = StreakMilestoneService.detectMilestone(
+                    previousStreak: previousStreak,
+                    newStreak: updatedStreak,
+                    didJustCheckIn: true
+                ) {
+                    triggerMilestoneCelebration(milestoneEvent.milestone)
+                    showToast(
+                        text: localization.string("today.milestone_celebration", milestoneEvent.milestone),
+                        tone: .success
+                    )
+                } else {
+                    checkInSuccessCount += 1
+                    if updatedStreak > previousStreak {
+                        streakPulseTrigger += 1
+                    }
+                    showToast(text: localization.string("msg.checkin_success"), tone: .success)
+                }
+            } else {
+                showToast(text: localization.string("msg.checkin_success"), tone: .success)
             }
-            showToast(text: localization.string("msg.checkin_success"), tone: .success)
         } catch let error as DailyError {
             handleDomainError(error) { [weak self] in
                 self?.performCheckIn()
@@ -114,6 +153,15 @@ final class TodayViewModel {
         do {
             let updated = try repository.cancelCheckIn(expectedTodayKey: todayKey, clock: clock)
             snapshot = updated
+            let allSnapshots = try repository.allSnapshots()
+            currentStreak = StatisticsService.compute(
+                snapshots: allSnapshots,
+                trackingStartDate: trackingStartDate,
+                period: .all,
+                clock: clock
+            ).currentStreak
+            milestoneDismissTask?.cancel()
+            celebratedMilestone = nil
             HapticFeedback.warning()
             showToast(text: localization.string("msg.cancel_success"), tone: .success)
         } catch let error as DailyError {
@@ -153,6 +201,17 @@ final class TodayViewModel {
             )
         default:
             showToast(text: localization.string(error.messageKey), tone: .warning)
+        }
+    }
+
+    private func triggerMilestoneCelebration(_ milestone: Int) {
+        milestoneDismissTask?.cancel()
+        celebratedMilestone = milestone
+        milestoneCelebrationTrigger += 1
+        milestoneDismissTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            guard !Task.isCancelled else { return }
+            self?.celebratedMilestone = nil
         }
     }
 

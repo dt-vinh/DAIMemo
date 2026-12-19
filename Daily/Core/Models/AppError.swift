@@ -11,6 +11,8 @@ enum DailyError: Error, Equatable, Sendable {
     case titleExceedsLimit(count: Int, max: Int)
     case contentExceedsLimit(count: Int, max: Int)
     case invalidDateRange
+    case photoLimitExceeded(max: Int)
+    case photoProcessingFailed
 
     var messageKey: String {
         switch self {
@@ -32,6 +34,10 @@ enum DailyError: Error, Equatable, Sendable {
             return "msg.content_limit_exceeded"
         case .invalidDateRange:
             return "search.invalid_range"
+        case .photoLimitExceeded:
+            return "msg.photo_limit_exceeded"
+        case .photoProcessingFailed:
+            return "msg.photo_processing_failed"
         }
     }
 }

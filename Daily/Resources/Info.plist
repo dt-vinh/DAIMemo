@@ -31,6 +31,8 @@
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Daily uses Face ID to protect your personal check-ins and daily notes on this device.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Daily uses the camera so you can capture photos to attach to your daily notes on this device.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

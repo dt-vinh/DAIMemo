@@ -54,6 +54,10 @@ struct TodayView: View {
                 .padding(.bottom, DailySpacing.section)
             }
             .background(DailyColors.background.ignoresSafeArea())
+            .overlay {
+                StreakConfettiView(trigger: viewModel.milestoneCelebrationTrigger)
+                    .ignoresSafeArea()
+            }
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $editingDateKey) { dateKey in
                 NoteEditorView(
@@ -92,24 +96,39 @@ struct TodayView: View {
                 viewModel.refreshForCurrentDate()
             }
             .dailyHapticFeedback(.checkInSuccess, trigger: viewModel.checkInSuccessCount)
+            .dailyHapticFeedback(.milestoneAchieved, trigger: viewModel.milestoneCelebrationTrigger)
         }
     }
 
     private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(viewModel.greetingText)
-                .font(DailyTypography.subheadline.weight(.medium))
-                .foregroundStyle(DailyColors.primary)
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(viewModel.greetingText)
+                    .font(DailyTypography.subheadline.weight(.medium))
+                    .foregroundStyle(DailyColors.primary)
 
-            Text(localization.string("today.title"))
-                .font(DailyTypography.largeTitle)
-                .foregroundStyle(DailyColors.textPrimary)
+                Text(localization.string("today.title"))
+                    .font(DailyTypography.largeTitle)
+                    .foregroundStyle(DailyColors.textPrimary)
 
-            Text(viewModel.formattedDateHeader)
-                .font(DailyTypography.subheadline)
-                .foregroundStyle(DailyColors.textSecondary)
+                Text(viewModel.formattedDateHeader)
+                    .font(DailyTypography.subheadline)
+                    .foregroundStyle(DailyColors.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+
+            Spacer(minLength: 8)
+
+            StreakCounterView(
+                streak: viewModel.currentStreak,
+                isCheckedInToday: viewModel.snapshot.isCheckedIn,
+                pulseTrigger: viewModel.streakPulseTrigger,
+                milestoneTrigger: viewModel.milestoneCelebrationTrigger,
+                celebratedMilestone: viewModel.celebratedMilestone,
+                localization: localization
+            )
+            .padding(.top, 4)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var todayNoteSection: some View {
@@ -125,7 +144,7 @@ struct TodayView: View {
                     editingDateKey = viewModel.todayKey
                 } label: {
                     Text(
-                        viewModel.snapshot.hasCommittedNote || viewModel.snapshot.hasDraft
+                        viewModel.snapshot.hasCommittedNote || viewModel.snapshot.hasDraft || viewModel.snapshot.hasPhotos
                             ? localization.string("today.note_edit")
                             : localization.string("today.note_create_short")
                     )
@@ -187,16 +206,33 @@ struct TodayView: View {
                         .lineLimit(3)
                         .multilineTextAlignment(.leading)
 
-                    if let updatedAt = viewModel.snapshot.noteUpdatedAt {
-                        let timeString = DailyDateFormatter.formattedTime(
-                            updatedAt,
-                            language: localization.language
-                        )
-                        Text(localization.string("today.note_saved_at", timeString))
-                            .font(DailyTypography.caption.monospacedDigit())
-                            .foregroundStyle(DailyColors.textSecondary)
-                            .padding(.top, 4)
+                    if viewModel.snapshot.hasPhotos {
+                        todayCompactPhotoRow(viewModel.snapshot.photos)
+                            .padding(.top, 2)
                     }
+
+                    HStack(spacing: 10) {
+                        if let updatedAt = viewModel.snapshot.noteUpdatedAt {
+                            let timeString = DailyDateFormatter.formattedTime(
+                                updatedAt,
+                                language: localization.language
+                            )
+                            Text(localization.string("today.note_saved_at", timeString))
+                                .font(DailyTypography.caption.monospacedDigit())
+                                .foregroundStyle(DailyColors.textSecondary)
+                        }
+
+                        if viewModel.snapshot.hasPhotos {
+                            HStack(spacing: 4) {
+                                Image(systemName: "photo")
+                                    .font(.caption2)
+                                Text("\(viewModel.snapshot.photos.count)")
+                                    .font(DailyTypography.caption.monospacedDigit())
+                            }
+                            .foregroundStyle(DailyColors.textSecondary)
+                        }
+                    }
+                    .padding(.top, 4)
                 }
                 .dailyCard(padding: 18)
             }
@@ -212,6 +248,11 @@ struct TodayView: View {
                     .font(DailyTypography.subheadline)
                     .foregroundStyle(DailyColors.textSecondary)
 
+                if viewModel.snapshot.hasPhotos {
+                    todayCompactPhotoRow(viewModel.snapshot.photos)
+                        .padding(.top, 4)
+                }
+
                 Button {
                     editingDateKey = viewModel.todayKey
                 } label: {
@@ -223,6 +264,23 @@ struct TodayView: View {
                 .accessibilityIdentifier("today_create_note_button")
             }
             .dailyCard(padding: 18)
+        }
+    }
+
+    private func todayCompactPhotoRow(_ photos: [NotePhotoSnapshot]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(photos.prefix(NoteConstraints.maxPhotosPerDay)) { photo in
+                BinaryPhotoThumbnailView(
+                    thumbnailData: photo.thumbnailData,
+                    fallbackImageData: photo.imageData
+                )
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(DailyColors.border, lineWidth: 1)
+                )
+            }
         }
     }
 }

@@ -4,6 +4,7 @@ import Foundation
 enum NoteConstraints {
     static let maxTitleLength = 120
     static let maxContentLength = 10_000
+    static let maxPhotosPerDay = 4
 }
 
 extension String {

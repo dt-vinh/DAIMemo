@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  addPhotoAttachment,
   buildMonthGrid,
+  computeCalendarStreakSummary,
+  computeMonthStreakLayouts,
   computeScheduledReminders,
   computeStatistics,
   computeWidgetSnapshot,
@@ -9,17 +12,24 @@ import {
   createFreshStore,
   createPrdDemoStore,
   DailyDomainError,
+  EMPTY_DAY_STREAK_LAYOUT,
   deleteNoteAndDraft,
+  detectStreakMilestone,
   evaluateBiometricToggle,
   evaluateBiometricUnlock,
   formatTimeInZone,
   getDateKey,
+  getNextStreakMilestone,
+  getPhotosForDate,
   hasActiveDraft,
   hasCommittedNote,
+  isStreakMilestone,
   migrateStoreToV11,
+  NOTE_MAX_PHOTOS_PER_DAY,
   normalizeSearchText,
   performCancelCheckIn,
   performCheckIn,
+  removePhotoAttachment,
   resolveDayCheckInStatus,
   resolveInitialBiometricLockState,
   resolveSelectedDateAfterMonthSwitch,
@@ -575,5 +585,257 @@ test('DailyWidgets snapshot & midnight rollover: reflects live streak/status, om
   assert.equal(rolledAfterMissed.currentStreak, 0);
 });
 
+test('Streak milestone detection: triggers only on check-in advancing onto milestone days (3, 7, 14, 21, 30, 50, 100, 180, 365, 200+)', () => {
+  // Exact threshold checks
+  for (const m of [3, 7, 14, 21, 30, 50, 100, 180, 200, 300, 365]) {
+    assert.equal(isStreakMilestone(m), true, `Expected ${m} to be a milestone`);
+  }
+  for (const nonM of [-1, 0, 1, 2, 4, 5, 6, 8, 13, 15, 29, 99, 101, 150]) {
+    assert.equal(isStreakMilestone(nonM), false, `Expected ${nonM} NOT to be a milestone`);
+  }
 
+  assert.equal(getNextStreakMilestone(0), 3);
+  assert.equal(getNextStreakMilestone(3), 7);
+  assert.equal(getNextStreakMilestone(7), 14);
+  assert.equal(getNextStreakMilestone(365), 400);
 
+  // Active check-in crossing 6 -> 7 triggers 7-day milestone
+  const achieved = detectStreakMilestone(6, 7, true);
+  assert.deepEqual(achieved, { milestone: 7, previousStreak: 6, nextStreak: 7 });
+
+  // Normal check-in 0 -> 1 or 5 -> 6 does NOT trigger confetti milestone
+  assert.equal(detectStreakMilestone(0, 1, true), null);
+  assert.equal(detectStreakMilestone(5, 6, true), null);
+
+  // Passive load (didJustCheckIn=false), cancel (7 -> 6), or idempotent duplicate (7 -> 7) never triggers
+  assert.equal(detectStreakMilestone(6, 7, false), null);
+  assert.equal(detectStreakMilestone(7, 6, true), null);
+  assert.equal(detectStreakMilestone(7, 7, true), null);
+});
+
+test('Visual Calendar Streak: 4-day streak connects cleanly and extends to 5-day streak on 5th consecutive check-in', () => {
+  // Start tracking on Tue 2026-12-15
+  let clock = makeClock('2026-12-15T02:00:00Z');
+  let store = createFreshStore(clock);
+
+  // Check in for 4 consecutive days: Dec 15 (Tue), 16 (Wed), 17 (Thu), 18 (Fri)
+  for (const day of ['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']) {
+    clock = makeClock(`${day}T02:00:00Z`);
+    store = performCheckIn(store, day, clock).nextState;
+  }
+
+  const summary4 = computeCalendarStreakSummary(store, clock);
+  assert.equal(summary4.currentStreak, 4);
+  assert.equal(summary4.longestStreak, 4);
+  assert.equal(summary4.totalCheckedInDays, 4);
+  assert.equal(summary4.isCheckedInToday, true);
+
+  const decGrid = buildMonthGrid(2026, 12);
+  const layouts4 = computeMonthStreakLayouts(decGrid, store, clock);
+
+  // Start (Dec 15): rounded leading, connected trailing
+  assert.deepEqual(layouts4['2026-12-15'], {
+    isCheckedIn: true,
+    connectLeft: false,
+    connectRight: true,
+    continuesFromPrevious: false,
+    continuesToNext: false,
+    streakLength: 4,
+  });
+  // Intermediate (Dec 16, 17): connected both sides
+  assert.equal(layouts4['2026-12-16'].connectLeft, true);
+  assert.equal(layouts4['2026-12-16'].connectRight, true);
+  assert.equal(layouts4['2026-12-17'].connectLeft, true);
+  assert.equal(layouts4['2026-12-17'].connectRight, true);
+  // End (Dec 18): connected leading, rounded trailing
+  assert.equal(layouts4['2026-12-18'].connectLeft, true);
+  assert.equal(layouts4['2026-12-18'].connectRight, false);
+
+  // Advance to 5th day (Sat Dec 19): before checking in, ongoing today preserves 4-day streak!
+  clock = makeClock('2026-12-19T02:00:00Z');
+  const ongoingSummary = computeCalendarStreakSummary(store, clock);
+  assert.equal(ongoingSummary.currentStreak, 4);
+  assert.equal(ongoingSummary.isCheckedInToday, false);
+
+  // Check in on 5th consecutive day (Sat Dec 19) -> extends seamlessly to 5-day streak
+  store = performCheckIn(store, '2026-12-19', clock).nextState;
+  const summary5 = computeCalendarStreakSummary(store, clock);
+  assert.equal(summary5.currentStreak, 5);
+  assert.equal(summary5.longestStreak, 5);
+  assert.equal(summary5.totalCheckedInDays, 5);
+  assert.equal(summary5.isCheckedInToday, true);
+
+  const layouts5 = computeMonthStreakLayouts(decGrid, store, clock);
+  assert.equal(layouts5['2026-12-18'].connectRight, true);
+  assert.equal(layouts5['2026-12-19'].connectLeft, true);
+  assert.equal(layouts5['2026-12-19'].connectRight, false);
+  assert.equal(layouts5['2026-12-19'].streakLength, 5);
+
+  // Cancelling today's check-in immediately recalculates down to 4 and disconnects Dec 19
+  store = performCancelCheckIn(store, '2026-12-19', clock);
+  const summaryAfterCancel = computeCalendarStreakSummary(store, clock);
+  assert.equal(summaryAfterCancel.currentStreak, 4);
+  assert.equal(summaryAfterCancel.longestStreak, 4);
+  assert.equal(summaryAfterCancel.totalCheckedInDays, 4);
+  assert.equal(summaryAfterCancel.isCheckedInToday, false);
+
+  const layoutsAfterCancel = computeMonthStreakLayouts(decGrid, store, clock);
+  assert.deepEqual(layoutsAfterCancel['2026-12-19'], EMPTY_DAY_STREAK_LAYOUT);
+  assert.equal(layoutsAfterCancel['2026-12-18'].connectRight, false);
+});
+
+test('Visual Calendar Streak: missed day breaks connection, starts new streak, and preserves historical streak', () => {
+  let clock = makeClock('2026-12-15T02:00:00Z');
+  let store = createFreshStore(clock);
+
+  for (const day of ['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']) {
+    clock = makeClock(`${day}T02:00:00Z`);
+    store = performCheckIn(store, day, clock).nextState;
+  }
+  // Skip 2026-12-19 (missed), then check in on 2026-12-20
+  clock = makeClock('2026-12-20T02:00:00Z');
+  store = performCheckIn(store, '2026-12-20', clock).nextState;
+
+  const summary = computeCalendarStreakSummary(store, clock);
+  assert.equal(summary.currentStreak, 1);
+  assert.equal(summary.longestStreak, 4);
+  assert.equal(summary.totalCheckedInDays, 5);
+
+  const layouts = computeMonthStreakLayouts(buildMonthGrid(2026, 12), store, clock);
+  assert.deepEqual(layouts['2026-12-19'], EMPTY_DAY_STREAK_LAYOUT);
+  assert.equal(layouts['2026-12-18'].connectRight, false);
+  assert.equal(layouts['2026-12-18'].continuesToNext, false);
+  assert.equal(layouts['2026-12-20'].isCheckedIn, true);
+  assert.equal(layouts['2026-12-20'].connectLeft, false);
+  assert.equal(layouts['2026-12-20'].streakLength, 1);
+  // Historical 4-day streak remains connected
+  assert.equal(layouts['2026-12-16'].connectLeft, true);
+  assert.equal(layouts['2026-12-16'].connectRight, true);
+  assert.equal(layouts['2026-12-16'].streakLength, 4);
+});
+
+test('Visual Calendar Streak: maintains continuity across week rows, months, and years', () => {
+  let clock = makeClock('2026-12-19T02:00:00Z');
+  let store = createFreshStore(clock);
+
+  // Cross-week: Sat Dec 19, Sun Dec 20 -> Mon Dec 21
+  for (const day of ['2026-12-19', '2026-12-20', '2026-12-21']) {
+    clock = makeClock(`${day}T02:00:00Z`);
+    store = performCheckIn(store, day, clock).nextState;
+  }
+  // Cross-month & cross-year: Dec 30, Dec 31 -> Jan 1, Jan 2 (2027)
+  for (const day of ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']) {
+    clock = makeClock(`${day}T02:00:00Z`);
+    store = performCheckIn(store, day, clock).nextState;
+  }
+
+  const summary = computeCalendarStreakSummary(store, clock);
+  assert.equal(summary.currentStreak, 4);
+  assert.equal(summary.longestStreak, 4);
+  assert.equal(summary.totalCheckedInDays, 7);
+
+  const decLayouts = computeMonthStreakLayouts(buildMonthGrid(2026, 12), store, clock);
+  // Sun Dec 20 (col 6) wraps to Mon Dec 21 (col 0 next row)
+  assert.equal(decLayouts['2026-12-20'].connectLeft, true);
+  assert.equal(decLayouts['2026-12-20'].connectRight, false);
+  assert.equal(decLayouts['2026-12-20'].continuesToNext, true);
+  assert.equal(decLayouts['2026-12-21'].connectLeft, false);
+  assert.equal(decLayouts['2026-12-21'].continuesFromPrevious, true);
+  assert.equal(decLayouts['2026-12-21'].streakLength, 3);
+
+  // Dec 31 continues across year boundary into Jan 1, 2027
+  assert.equal(decLayouts['2026-12-31'].connectLeft, true);
+  assert.equal(decLayouts['2026-12-31'].connectRight, false);
+  assert.equal(decLayouts['2026-12-31'].continuesToNext, true);
+  assert.equal(decLayouts['2026-12-31'].streakLength, 4);
+
+  const janLayouts = computeMonthStreakLayouts(buildMonthGrid(2027, 1), store, clock);
+  assert.equal(janLayouts['2027-01-01'].connectLeft, false);
+  assert.equal(janLayouts['2027-01-01'].continuesFromPrevious, true);
+  assert.equal(janLayouts['2027-01-01'].connectRight, true);
+  assert.equal(janLayouts['2027-01-01'].streakLength, 4);
+});
+
+test('Note Photo Attachments: attaches up to 4 binary photos, rejects 5th, blocks future dates, allows past dates, and preserves check-in independence', () => {
+  const clock = makeClock('2026-12-19T01:15:00Z', 'Asia/Ho_Chi_Minh');
+  let store = createFreshStore(clock);
+
+  const samplePayload = (index: number) => ({
+    imageDataUrl: `data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/photo${index}`,
+    thumbnailDataUrl: `data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/thumb${index}`,
+    pixelWidth: 1200,
+    pixelHeight: 900,
+    byteSize: 48_000 + index * 1000,
+  });
+
+  // Block future dates
+  assert.throws(
+    () => addPhotoAttachment(store, '2026-12-20', samplePayload(0), clock),
+    (err: unknown) => err instanceof DailyDomainError && err.code === 'FUTURE_DATE_NOT_ALLOWED'
+  );
+
+  // Reject malformed non-image payload
+  assert.throws(
+    () =>
+      addPhotoAttachment(
+        store,
+        '2026-12-19',
+        { imageDataUrl: 'https://remote.example/photo.jpg', thumbnailDataUrl: '', pixelWidth: 100, pixelHeight: 100, byteSize: 100 },
+        clock
+      ),
+    (err: unknown) => err instanceof DailyDomainError && err.code === 'PHOTO_PROCESSING_FAILED'
+  );
+
+  // Attach 4 photos to today (max limit)
+  for (let i = 0; i < NOTE_MAX_PHOTOS_PER_DAY; i += 1) {
+    const res = addPhotoAttachment(store, '2026-12-19', samplePayload(i), clock);
+    store = res.nextState;
+    assert.equal(res.photo.sortOrder, i);
+  }
+  assert.equal(getPhotosForDate(store, '2026-12-19').length, 4);
+  // Attaching photos does NOT implicitly check in today
+  assert.equal(store.records['2026-12-19']?.isCheckedIn ?? false, false);
+
+  // 5th photo rejected with PHOTO_LIMIT_EXCEEDED
+  assert.throws(
+    () => addPhotoAttachment(store, '2026-12-19', samplePayload(5), clock),
+    (err: unknown) => err instanceof DailyDomainError && err.code === 'PHOTO_LIMIT_EXCEEDED'
+  );
+
+  // Remove 2nd photo -> 3 remain with re-indexed sortOrder
+  const secondId = getPhotosForDate(store, '2026-12-19')[1].id;
+  store = removePhotoAttachment(store, '2026-12-19', secondId);
+  const remaining = getPhotosForDate(store, '2026-12-19');
+  assert.equal(remaining.length, 3);
+  assert.deepEqual(
+    remaining.map((p) => p.sortOrder),
+    [0, 1, 2]
+  );
+
+  // Simulated commit failure leaves photo list intact (atomic rollback)
+  assert.throws(
+    () => addPhotoAttachment(store, '2026-12-19', samplePayload(9), clock, { simulateCommitFailure: true }),
+    (err: unknown) => err instanceof DailyDomainError && err.code === 'PERSISTENCE_FAILED'
+  );
+  assert.equal(getPhotosForDate(store, '2026-12-19').length, 3);
+
+  // Past date before trackingStartDate accepts photos without shifting trackingStartDate
+  const pastAttach = addPhotoAttachment(store, '2026-12-01', samplePayload(10), clock);
+  store = pastAttach.nextState;
+  assert.equal(getPhotosForDate(store, '2026-12-01').length, 1);
+  assert.equal(store.settings.trackingStartDate, '2026-12-19');
+
+  // Check in today + cancel check-in preserves attached photos
+  store = performCheckIn(store, '2026-12-19', clock).nextState;
+  store = performCancelCheckIn(store, '2026-12-19', clock);
+  assert.equal(getPhotosForDate(store, '2026-12-19').length, 3);
+
+  // Re-check in, then delete note -> deletes all attached photos while preserving check-in
+  store = performCheckIn(store, '2026-12-19', clock).nextState;
+  const savedNote = saveNoteSnapshot(store, '2026-12-19', 'Title', 'Body', clock);
+  assert.equal(savedNote.kind, 'committed');
+  store = deleteNoteAndDraft(savedNote.nextState, '2026-12-19', clock);
+  assert.equal(getPhotosForDate(store, '2026-12-19').length, 0);
+  assert.equal(store.records['2026-12-19']?.isCheckedIn, true);
+  assert.equal(store.records['2026-12-19']?.noteContent, null);
+});

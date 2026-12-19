@@ -161,4 +161,32 @@
 "security.error_unavailable" = "Biometric authentication is unavailable on this device.";
 "security.error_lockout" = "Biometrics locked due to too many attempts. Use your iPhone passcode.";
 "security.error_failed" = "Authentication failed. Please try again.";
+"today.streak_days" = "days";
+"today.streak_day_singular" = "day";
+"today.milestone_badge" = "%d-day milestone";
+"today.milestone_celebration" = "Milestone unlocked! %d-day check-in streak.";
+"a11y.streak_counter" = "Current streak %d %@";
+"note.photos_optional" = "Photos (optional)";
+"note.photos_add" = "Add Photo";
+"note.photos_count" = "Photos · %d/%d";
+"note.photos_count_simple" = "Photos (%d)";
+"note.photos_importing" = "Importing photo…";
+"msg.photo_limit_exceeded" = "You can attach up to %d photos per day.";
+"msg.photo_processing_failed" = "Could not read or process the selected photo. Please try another.";
+"a11y.photo_open" = "View photo full screen";
+"a11y.photo_remove" = "Remove attached photo";
+"calendar.streak_headline" = "%d-day streak";
+"calendar.streak_headline_singular" = "%d-day streak";
+"calendar.streak_total_checkins" = "Total Check-ins";
+"calendar.streak_done_today_hint" = "Checked in today · Keep it going";
+"calendar.streak_ongoing_hint" = "Check in today to extend to %d days";
+"calendar.streak_start_hint" = "Check in today to start a new streak";
+"calendar.legend_streak" = "Streak";
+"calendar.legend_missed" = "Missed";
+"a11y.day_streak_length" = "%d-day streak";
+"note.photos_take_photo" = "Take Photo";
+"note.photos_choose_library" = "Choose from Library";
+"msg.camera_unavailable" = "Camera is unavailable on this device. Choose a photo from your library instead.";
+"msg.camera_permission_denied" = "Camera access is off. Enable Camera in iOS Settings to take photos.";
+
 

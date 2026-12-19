@@ -16,6 +16,11 @@ final class CalendarViewModel {
     private(set) var displayedMonth: Int
     var selectedDateKey: String
     private(set) var monthSnapshots: [String: DailySnapshot] = [:]
+    private(set) var checkedInDateKeys: Set<String> = []
+    private(set) var streakSummary: CalendarStreakSummary = .empty
+    private(set) var monthStreakLayouts: [String: CalendarDayStreakLayout] = [:]
+    private(set) var streakPulseToken: Int = 0
+    private var lastObservedStreak: Int?
 
     init(
         repository: DailyRepositoryProtocol,
@@ -57,12 +62,20 @@ final class CalendarViewModel {
     }
 
     var selectedCheckInState: DayCheckInState {
+        checkInState(for: selectedDateKey)
+    }
+
+    func checkInState(for dateKey: String) -> DayCheckInState {
         DateKeyService.resolveCheckInState(
-            for: selectedDateKey,
-            snapshot: monthSnapshots[selectedDateKey],
+            for: dateKey,
+            snapshot: monthSnapshots[dateKey],
             todayKey: todayKey,
             trackingStartDate: trackingStartDate
         )
+    }
+
+    func streakLayout(for dateKey: String) -> CalendarDayStreakLayout {
+        monthStreakLayouts[dateKey] ?? .empty
     }
 
     func reload() {
@@ -71,8 +84,33 @@ final class CalendarViewModel {
             let settings = try repository.loadOrInitializeSettings(clock: clock)
             trackingStartDate = settings.trackingStartDate
             monthSnapshots = try repository.snapshots(forYear: displayedYear, month: displayedMonth)
+
+            // Read all persisted snapshots so streaks continue seamlessly across months & years
+            let allSnapshots = try repository.allSnapshots()
+            let nextSummary = CalendarStreakService.computeSummary(snapshots: allSnapshots, clock: clock)
+
+            if let previous = lastObservedStreak, nextSummary.currentStreak > previous {
+                streakPulseToken += 1
+            }
+            lastObservedStreak = nextSummary.currentStreak
+            streakSummary = nextSummary
+
+            checkedInDateKeys = Set(
+                allSnapshots
+                    .filter { $0.isCheckedIn && DateKeyService.compare($0.dateKey, todayKey) != .orderedDescending }
+                    .map(\.dateKey)
+            )
+
+            monthStreakLayouts = CalendarStreakService.computeMonthLayouts(
+                gridKeys: gridCells,
+                checkedInKeys: checkedInDateKeys,
+                timeZone: clock.timeZone
+            )
         } catch {
             monthSnapshots = [:]
+            checkedInDateKeys = []
+            streakSummary = .empty
+            monthStreakLayouts = [:]
         }
     }
 

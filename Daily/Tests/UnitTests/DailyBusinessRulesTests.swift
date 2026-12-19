@@ -9,7 +9,7 @@ final class DailyBusinessRulesTests: XCTestCase {
     private var clock: MockClock!
 
     override func setUpWithError() throws {
-        let schema = Schema([DailyRecord.self, NoteDraft.self, UserSettings.self])
+        let schema = Schema([DailyRecord.self, NoteDraft.self, NotePhotoAttachment.self, UserSettings.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         container = try ModelContainer(for: schema, configurations: [config])
         repository = SwiftDataDailyRepository(modelContext: ModelContext(container))

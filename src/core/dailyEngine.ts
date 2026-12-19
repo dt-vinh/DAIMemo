@@ -27,6 +27,19 @@ export interface NoteDraftDTO {
   updatedAt: string; // ISO UTC
 }
 
+/** On-device binary photo attachment mirroring SwiftData NotePhotoAttachment (@Attribute(.externalStorage)). */
+export interface NotePhotoDTO {
+  id: string;
+  dateKey: string;
+  imageDataUrl: string;
+  thumbnailDataUrl: string;
+  createdAt: string; // ISO UTC
+  pixelWidth: number;
+  pixelHeight: number;
+  byteSize: number;
+  sortOrder: number;
+}
+
 export type NotificationPermissionStatus = 'notDetermined' | 'authorized' | 'denied';
 export type ReminderKind = 'checkIn' | 'note';
 export type BiometricHardwareMode = 'faceID' | 'touchID' | 'unavailable';
@@ -57,6 +70,7 @@ export interface UserSettingsDTO {
 export interface DailyStoreState {
   records: Record<string, DailyRecordDTO>;
   drafts: Record<string, NoteDraftDTO>;
+  photos?: Record<string, NotePhotoDTO[]>;
   settings: UserSettingsDTO;
 }
 
@@ -83,7 +97,9 @@ export type DailyErrorCode =
   | 'CONTENT_EXCEEDS_LIMIT'
   | 'INVALID_DATE_RANGE'
   | 'BIOMETRIC_UNAVAILABLE'
-  | 'BIOMETRIC_AUTH_FAILED';
+  | 'BIOMETRIC_AUTH_FAILED'
+  | 'PHOTO_LIMIT_EXCEEDED'
+  | 'PHOTO_PROCESSING_FAILED';
 
 export class DailyDomainError extends Error {
   code: DailyErrorCode;
@@ -98,6 +114,7 @@ export class DailyDomainError extends Error {
 
 export const NOTE_MAX_TITLE_GRAPHEMES = 120;
 export const NOTE_MAX_CONTENT_GRAPHEMES = 10_000;
+export const NOTE_MAX_PHOTOS_PER_DAY = 4;
 
 /** Counts Unicode extended grapheme clusters (matching Swift String.count per BR-07). */
 export function countGraphemes(input: string): number {
@@ -242,6 +259,7 @@ export function createFreshStore(clock: VirtualClock): DailyStoreState {
   return {
     records: {},
     drafts: {},
+    photos: {},
     settings: {
       trackingStartDate: todayKey,
       theme: 'system',
@@ -266,6 +284,7 @@ export function migrateStoreToV11(raw: Partial<DailyStoreState>, clock: VirtualC
   return {
     records: raw.records ?? {},
     drafts: raw.drafts ?? {},
+    photos: raw.photos ?? {},
     settings: {
       trackingStartDate: raw.settings.trackingStartDate ?? fallback.settings.trackingStartDate,
       theme: raw.settings.theme ?? 'system',
@@ -508,7 +527,7 @@ export function saveNoteSnapshot(
   };
 }
 
-/** F04 / AC17: Deletes official note AND draft while preserving check-in data. */
+/** F04 / AC17: Deletes official note, draft, and attached photos while preserving check-in data. */
 export function deleteNoteAndDraft(
   state: DailyStoreState,
   dateKey: string,
@@ -521,6 +540,9 @@ export function deleteNoteAndDraft(
 
   const nextDrafts = { ...state.drafts };
   delete nextDrafts[dateKey];
+
+  const nextPhotos = { ...(state.photos ?? {}) };
+  delete nextPhotos[dateKey];
 
   const existing = state.records[dateKey];
   const nextRecords = { ...state.records };
@@ -543,6 +565,7 @@ export function deleteNoteAndDraft(
     ...state,
     records: nextRecords,
     drafts: nextDrafts,
+    photos: nextPhotos,
   };
 }
 
@@ -1107,4 +1130,312 @@ export function resolveWidgetSnapshotForClock(
   };
 }
 
+// MARK: - Streak Milestone Detection (Mirrors StreakMilestoneService.swift)
 
+export const STREAK_MILESTONES: readonly number[] = [3, 7, 14, 21, 30, 50, 100, 180, 365];
+
+export interface StreakMilestoneEvent {
+  milestone: number;
+  previousStreak: number;
+  nextStreak: number;
+}
+
+/** Returns true when a streak count matches a milestone (3, 7, 14, 21, 30, 50, 100, 180, 365, or every 100 after 100). */
+export function isStreakMilestone(streak: number): boolean {
+  if (streak < 3) return false;
+  if (STREAK_MILESTONES.includes(streak)) return true;
+  return streak > 100 && streak % 100 === 0;
+}
+
+/** Computes the next upcoming milestone strictly greater than the current streak. */
+export function getNextStreakMilestone(streak: number): number {
+  for (const m of STREAK_MILESTONES) {
+    if (m > streak) return m;
+  }
+  return Math.floor(streak / 100 + 1) * 100;
+}
+
+/**
+ * Emits a milestone event only when an active check-in strictly advances the streak onto a milestone day.
+ * Suppresses celebrations on cancellations, passive loads, and idempotent duplicate taps.
+ */
+export function detectStreakMilestone(
+  previousStreak: number,
+  nextStreak: number,
+  didJustCheckIn: boolean
+): StreakMilestoneEvent | null {
+  if (!didJustCheckIn) return null;
+  if (nextStreak <= previousStreak) return null;
+  if (!isStreakMilestone(nextStreak)) return null;
+  return {
+    milestone: nextStreak,
+    previousStreak,
+    nextStreak,
+  };
+}
+
+// MARK: - Visual Calendar Streak Calculation & Segment Geometry (Mirrors CalendarStreakService.swift)
+
+export interface CalendarDayStreakLayout {
+  isCheckedIn: boolean;
+  /** Seamlessly connects to the adjacent cell on the left within the same calendar week row & month. */
+  connectLeft: boolean;
+  /** Seamlessly connects to the adjacent cell on the right within the same calendar week row & month. */
+  connectRight: boolean;
+  /** Streak continues logically from yesterday, which sits on the previous row or previous month/year. */
+  continuesFromPrevious: boolean;
+  /** Streak continues logically into tomorrow, which sits on the next row or next month/year. */
+  continuesToNext: boolean;
+  /** Total consecutive days in the streak run containing this date (0 when not checked in). */
+  streakLength: number;
+}
+
+export const EMPTY_DAY_STREAK_LAYOUT: CalendarDayStreakLayout = {
+  isCheckedIn: false,
+  connectLeft: false,
+  connectRight: false,
+  continuesFromPrevious: false,
+  continuesToNext: false,
+  streakLength: 0,
+};
+
+export interface CalendarStreakSummary {
+  currentStreak: number;
+  longestStreak: number;
+  totalCheckedInDays: number;
+  isCheckedInToday: boolean;
+}
+
+/**
+ * Computes current streak, longest streak, and total checked-in days directly from persisted records.
+ * Preserves an active streak ending yesterday while today is still ongoing (unchecked).
+ */
+export function computeCalendarStreakSummary(
+  state: DailyStoreState,
+  clock: VirtualClock
+): CalendarStreakSummary {
+  const todayKey = getDateKey(clock.nowMs, clock.timeZone);
+  const checkedKeys = new Set<string>();
+
+  for (const record of Object.values(state.records)) {
+    if (record.isCheckedIn && compareDateKeys(record.dateKey, todayKey) !== 1) {
+      checkedKeys.add(record.dateKey);
+    }
+  }
+
+  const isCheckedInToday = checkedKeys.has(todayKey);
+
+  // Current streak: start from today if checked in, else yesterday so ongoing today never resets the streak.
+  let currentStreak = 0;
+  let cursor = isCheckedInToday ? todayKey : addCalendarDays(todayKey, -1);
+  while (checkedKeys.has(cursor)) {
+    currentStreak += 1;
+    cursor = addCalendarDays(cursor, -1);
+  }
+
+  // Longest streak across all persisted check-ins (spans weeks, months, and years)
+  const sortedKeys = Array.from(checkedKeys).sort();
+  let longestStreak = 0;
+  let currentRun = 0;
+  let previousKey: string | null = null;
+
+  for (const key of sortedKeys) {
+    if (previousKey && addCalendarDays(previousKey, 1) === key) {
+      currentRun += 1;
+    } else {
+      currentRun = 1;
+    }
+    if (currentRun > longestStreak) {
+      longestStreak = currentRun;
+    }
+    previousKey = key;
+  }
+
+  return {
+    currentStreak,
+    longestStreak,
+    totalCheckedInDays: checkedKeys.size,
+    isCheckedInToday,
+  };
+}
+
+/**
+ * Computes connected streak segment geometry for every visible day in a Monday-first month grid.
+ * Reads across the entire persisted record set so streaks continue across week rows, months, and years.
+ */
+export function computeMonthStreakLayouts(
+  gridKeys: Array<string | null>,
+  state: DailyStoreState,
+  clock: VirtualClock
+): Record<string, CalendarDayStreakLayout> {
+  const todayKey = getDateKey(clock.nowMs, clock.timeZone);
+  const checkedKeys = new Set<string>();
+
+  for (const record of Object.values(state.records)) {
+    if (record.isCheckedIn && compareDateKeys(record.dateKey, todayKey) !== 1) {
+      checkedKeys.add(record.dateKey);
+    }
+  }
+
+  // Compute consecutive run length for every checked-in date
+  const sortedKeys = Array.from(checkedKeys).sort();
+  const streakLengths: Record<string, number> = {};
+  let currentRun: string[] = [];
+
+  for (const key of sortedKeys) {
+    if (currentRun.length > 0 && addCalendarDays(currentRun[currentRun.length - 1], 1) === key) {
+      currentRun.push(key);
+    } else {
+      for (const member of currentRun) {
+        streakLengths[member] = currentRun.length;
+      }
+      currentRun = [key];
+    }
+  }
+  for (const member of currentRun) {
+    streakLengths[member] = currentRun.length;
+  }
+
+  const layouts: Record<string, CalendarDayStreakLayout> = {};
+
+  for (let index = 0; index < gridKeys.length; index += 1) {
+    const dateKey = gridKeys[index];
+    if (!dateKey) continue;
+
+    if (!checkedKeys.has(dateKey)) {
+      layouts[dateKey] = EMPTY_DAY_STREAK_LAYOUT;
+      continue;
+    }
+
+    const col = index % 7;
+    const prevDayKey = addCalendarDays(dateKey, -1);
+    const nextDayKey = addCalendarDays(dateKey, 1);
+
+    const hasLogicalPrev = checkedKeys.has(prevDayKey);
+    const hasLogicalNext = checkedKeys.has(nextDayKey);
+
+    const leftNeighbor = col > 0 ? gridKeys[index - 1] : null;
+    const rightNeighbor = col < 6 && index + 1 < gridKeys.length ? gridKeys[index + 1] : null;
+
+    const connectLeft = hasLogicalPrev && leftNeighbor !== null && leftNeighbor === prevDayKey;
+    const connectRight = hasLogicalNext && rightNeighbor !== null && rightNeighbor === nextDayKey;
+
+    layouts[dateKey] = {
+      isCheckedIn: true,
+      connectLeft,
+      connectRight,
+      continuesFromPrevious: hasLogicalPrev && !connectLeft,
+      continuesToNext: hasLogicalNext && !connectRight,
+      streakLength: streakLengths[dateKey] ?? 1,
+    };
+  }
+
+  return layouts;
+}
+
+// MARK: - On-Device Note Photo Attachments (Mirrors NotePhotoAttachment.swift & SwiftDataDailyRepository)
+
+export interface PhotoPayloadInput {
+  imageDataUrl: string;
+  thumbnailDataUrl: string;
+  pixelWidth: number;
+  pixelHeight: number;
+  byteSize: number;
+}
+
+/** Returns sorted photo attachments for a dateKey (never mutates state). */
+export function getPhotosForDate(state: DailyStoreState, dateKey: string): NotePhotoDTO[] {
+  const list = state.photos?.[dateKey];
+  if (!list || list.length === 0) return [];
+  return [...list].sort((a, b) => {
+    if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+    return a.createdAt.localeCompare(b.createdAt);
+  });
+}
+
+/**
+ * Attaches a processed binary JPEG photo to a dateKey.
+ * Enforces: blocks future dates, max 4 photos per day, atomic rollback on failure,
+ * and keeps check-in state independent.
+ */
+export function addPhotoAttachment(
+  state: DailyStoreState,
+  dateKey: string,
+  payload: PhotoPayloadInput,
+  clock: VirtualClock,
+  options?: { simulateCommitFailure?: boolean }
+): { nextState: DailyStoreState; photo: NotePhotoDTO } {
+  const todayKey = getDateKey(clock.nowMs, clock.timeZone);
+  if (isFutureDate(dateKey, todayKey)) {
+    throw new DailyDomainError('FUTURE_DATE_NOT_ALLOWED');
+  }
+
+  const existing = getPhotosForDate(state, dateKey);
+  if (existing.length >= NOTE_MAX_PHOTOS_PER_DAY) {
+    throw new DailyDomainError('PHOTO_LIMIT_EXCEEDED', { max: NOTE_MAX_PHOTOS_PER_DAY });
+  }
+
+  if (!payload.imageDataUrl || !payload.imageDataUrl.startsWith('data:image/')) {
+    throw new DailyDomainError('PHOTO_PROCESSING_FAILED');
+  }
+
+  if (options?.simulateCommitFailure) {
+    throw new DailyDomainError('PERSISTENCE_FAILED');
+  }
+
+  const nowIso = new Date(clock.nowMs).toISOString();
+  const nextSortOrder =
+    existing.length > 0 ? Math.max(...existing.map((p) => p.sortOrder)) + 1 : 0;
+
+  const photo: NotePhotoDTO = {
+    id: generateId(),
+    dateKey,
+    imageDataUrl: payload.imageDataUrl,
+    thumbnailDataUrl: payload.thumbnailDataUrl || payload.imageDataUrl,
+    createdAt: nowIso,
+    pixelWidth: Math.max(1, Math.round(payload.pixelWidth)),
+    pixelHeight: Math.max(1, Math.round(payload.pixelHeight)),
+    byteSize: Math.max(1, Math.round(payload.byteSize)),
+    sortOrder: nextSortOrder,
+  };
+
+  return {
+    nextState: {
+      ...state,
+      photos: {
+        ...(state.photos ?? {}),
+        [dateKey]: [...existing, photo],
+      },
+    },
+    photo,
+  };
+}
+
+/** Removes a single photo attachment atomically, leaving check-in & note text untouched. */
+export function removePhotoAttachment(
+  state: DailyStoreState,
+  dateKey: string,
+  photoId: string,
+  options?: { simulateCommitFailure?: boolean }
+): DailyStoreState {
+  if (options?.simulateCommitFailure) {
+    throw new DailyDomainError('PERSISTENCE_FAILED');
+  }
+
+  const existing = getPhotosForDate(state, dateKey);
+  const filtered = existing
+    .filter((p) => p.id !== photoId)
+    .map((p, idx) => ({ ...p, sortOrder: idx }));
+
+  const nextPhotos = { ...(state.photos ?? {}) };
+  if (filtered.length === 0) {
+    delete nextPhotos[dateKey];
+  } else {
+    nextPhotos[dateKey] = filtered;
+  }
+
+  return {
+    ...state,
+    photos: nextPhotos,
+  };
+}

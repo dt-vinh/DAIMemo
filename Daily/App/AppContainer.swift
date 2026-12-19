@@ -16,6 +16,7 @@ final class AppContainer {
     let reminderScheduler: ReminderSchedulerService
     let biometricAuth: BiometricAuthService
     let widgetSync: WidgetSyncService
+    let photoProcessor: PhotoProcessingProtocol
     private(set) var modelContainer: ModelContainer?
     private(set) var repository: SwiftDataDailyRepository?
     private(set) var settings: UserSettingsSnapshot?
@@ -27,7 +28,8 @@ final class AppContainer {
         clock: ClockProviding = SystemClock(),
         inMemory: Bool = false,
         biometricAuth: BiometricAuthService = BiometricAuthService(),
-        widgetSync: WidgetSyncService = WidgetSyncService()
+        widgetSync: WidgetSyncService = WidgetSyncService(),
+        photoProcessor: PhotoProcessingProtocol = OnDevicePhotoProcessor()
     ) {
         self.clock = clock
         self.inMemory = inMemory
@@ -35,6 +37,7 @@ final class AppContainer {
         self.reminderScheduler = ReminderSchedulerService()
         self.biometricAuth = biometricAuth
         self.widgetSync = widgetSync
+        self.photoProcessor = photoProcessor
         initializeStore()
     }
 
@@ -44,17 +47,21 @@ final class AppContainer {
             let schema = Schema([
                 DailyRecord.self,
                 NoteDraft.self,
+                NotePhotoAttachment.self,
                 UserSettings.self
             ])
             let configuration = ModelConfiguration(
                 schema: schema,
                 isStoredInMemoryOnly: inMemory,
                 allowsSave: true,
-                cloudKitDatabase: .none // Strict offline V1.1 per PRD §2.3 & NFR-01
+                cloudKitDatabase: .none // Strict offline storage per PRD §2.3 & NFR-01
             )
             let container = try ModelContainer(for: schema, configurations: [configuration])
             let context = ModelContext(container)
-            let repo = SwiftDataDailyRepository(modelContext: context)
+            let repo = SwiftDataDailyRepository(
+                modelContext: context,
+                photoProcessor: photoProcessor
+            )
             let loadedSettings = try repo.loadOrInitializeSettings(clock: clock)
 
             self.modelContainer = container

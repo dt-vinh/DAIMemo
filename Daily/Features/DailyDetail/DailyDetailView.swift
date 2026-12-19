@@ -9,6 +9,7 @@ struct DailyDetailView: View {
 
     @State private var viewModel: DailyDetailViewModel
     @State private var openNoteEditor = false
+    @State private var selectedPhotoForLightbox: NotePhotoSnapshot?
     @Environment(\.scenePhase) private var scenePhase
 
     init(
@@ -79,6 +80,13 @@ struct DailyDetailView: View {
             if newPhase == .active {
                 viewModel.reload()
             }
+        }
+        .fullScreenCover(item: $selectedPhotoForLightbox) { photo in
+            PhotoLightboxView(
+                photo: photo,
+                localization: localization,
+                onDelete: nil
+            )
         }
         .dailyHapticFeedback(.checkInSuccess, trigger: viewModel.checkInSuccessCount)
     }
@@ -185,7 +193,7 @@ struct DailyDetailView: View {
                         openNoteEditor = true
                     } label: {
                         Text(
-                            viewModel.snapshot.hasCommittedNote || viewModel.snapshot.hasDraft
+                            viewModel.snapshot.hasCommittedNote || viewModel.snapshot.hasDraft || viewModel.snapshot.hasPhotos
                                 ? localization.string("today.note_edit")
                                 : localization.string("today.note_create_short")
                         )
@@ -203,7 +211,7 @@ struct DailyDetailView: View {
                     .foregroundStyle(DailyColors.textSecondary)
                     .dailyCard(padding: 18)
             } else if viewModel.snapshot.hasCommittedNote, let content = viewModel.snapshot.noteContent {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     if viewModel.snapshot.hasDraft {
                         Text(localization.string("today.note_draft_banner"))
                             .font(DailyTypography.caption.weight(.semibold))
@@ -221,6 +229,18 @@ struct DailyDetailView: View {
                         .foregroundStyle(DailyColors.textPrimary)
                         .textSelection(.enabled)
 
+                    if viewModel.snapshot.hasPhotos {
+                        PhotoAttachmentStripView(
+                            photos: viewModel.snapshot.photos,
+                            isEditable: false,
+                            localization: localization,
+                            onTapPhoto: { photo in
+                                selectedPhotoForLightbox = photo
+                            }
+                        )
+                        .padding(.top, 2)
+                    }
+
                     if let updatedAt = viewModel.snapshot.noteUpdatedAt {
                         let timeString = DailyDateFormatter.formattedTime(updatedAt, language: localization.language)
                         Text(localization.string("today.note_saved_at", timeString))
@@ -231,7 +251,7 @@ struct DailyDetailView: View {
                 }
                 .dailyCard(padding: 18)
             } else {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     Text(
                         viewModel.snapshot.hasDraft
                             ? localization.string("today.note_draft_banner")
@@ -240,11 +260,22 @@ struct DailyDetailView: View {
                     .font(DailyTypography.subheadline)
                     .foregroundStyle(viewModel.snapshot.hasDraft ? DailyColors.noteAccent : DailyColors.textSecondary)
 
+                    if viewModel.snapshot.hasPhotos {
+                        PhotoAttachmentStripView(
+                            photos: viewModel.snapshot.photos,
+                            isEditable: false,
+                            localization: localization,
+                            onTapPhoto: { photo in
+                                selectedPhotoForLightbox = photo
+                            }
+                        )
+                    }
+
                     Button {
                         openNoteEditor = true
                     } label: {
                         Text(
-                            viewModel.snapshot.hasDraft
+                            viewModel.snapshot.hasDraft || viewModel.snapshot.hasPhotos
                                 ? localization.string("today.note_continue_draft")
                                 : localization.string("detail.create_note")
                         )

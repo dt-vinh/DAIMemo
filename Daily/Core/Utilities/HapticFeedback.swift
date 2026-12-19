@@ -5,6 +5,7 @@ import UIKit
 /// Semantic tactile feedback events triggered by SwiftUI views on successful commits.
 enum DailyHapticEvent: Equatable {
     case checkInSuccess
+    case milestoneAchieved
     case noteSaved
 }
 
@@ -57,6 +58,44 @@ private final class CoreHapticsManager {
 
         if !playCoreHapticsPattern(events) {
             mediumImpact.impactOccurred(intensity: 0.95)
+        }
+    }
+
+    /// Plays an uplifting three-beat CoreHaptics sparkle pattern for streak milestones (3, 7, 14, 30+ days),
+    /// falling back to `UIImpactFeedbackGenerator(style: .heavy)` when CoreHaptics is unavailable.
+    func playMilestoneAchieved() {
+        let heavyImpact = UIImpactFeedbackGenerator(style: .heavy)
+        heavyImpact.prepare()
+
+        let events = [
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.72),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.6)
+                ],
+                relativeTime: 0.0
+            ),
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.9),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.8)
+                ],
+                relativeTime: 0.09
+            ),
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 1.0)
+                ],
+                relativeTime: 0.19
+            )
+        ]
+
+        if !playCoreHapticsPattern(events) {
+            heavyImpact.impactOccurred(intensity: 1.0)
         }
     }
 
@@ -159,6 +198,8 @@ enum HapticFeedback {
         switch event {
         case .checkInSuccess:
             checkInSuccess()
+        case .milestoneAchieved:
+            milestoneAchieved()
         case .noteSaved:
             noteSaved()
         }
@@ -166,6 +207,10 @@ enum HapticFeedback {
 
     static func checkInSuccess() {
         CoreHapticsManager.shared.playCheckInSuccess()
+    }
+
+    static func milestoneAchieved() {
+        CoreHapticsManager.shared.playMilestoneAchieved()
     }
 
     static func noteSaved() {

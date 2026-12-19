@@ -14,7 +14,7 @@ struct CalendarTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
 
     init(
         repository: DailyRepositoryProtocol,
@@ -37,6 +37,11 @@ struct CalendarTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DailySpacing.md) {
+                    CalendarStreakHeaderView(
+                        summary: viewModel.streakSummary,
+                        pulseToken: viewModel.streakPulseToken,
+                        localization: localization
+                    )
                     calendarGridCard
                     selectedDaySummaryCard
                 }
@@ -96,7 +101,9 @@ struct CalendarTabView: View {
                 viewModel.reload()
             }
             .onChange(of: repository.dataRevision) { _, _ in
-                viewModel.reload()
+                withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.78)) {
+                    viewModel.reload()
+                }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
@@ -167,7 +174,7 @@ struct CalendarTabView: View {
                 }
             }
 
-            // Day cells
+            // Connected streak day cells (zero horizontal gap for seamless multi-day pills)
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(Array(viewModel.gridCells.enumerated()), id: \.offset) { _, maybeKey in
                     if let key = maybeKey {
@@ -176,8 +183,8 @@ struct CalendarTabView: View {
                             dateKey: key,
                             isToday: key == viewModel.todayKey,
                             isSelected: key == viewModel.selectedDateKey,
-                            isFuture: DateKeyService.isFuture(key, relativeTo: viewModel.todayKey),
-                            isCheckedIn: snap?.isCheckedIn ?? false,
+                            checkInState: viewModel.checkInState(for: key),
+                            streakLayout: viewModel.streakLayout(for: key),
                             hasCommittedNote: snap?.hasCommittedNote ?? false,
                             localization: localization
                         ) {
@@ -189,17 +196,33 @@ struct CalendarTabView: View {
                     }
                 }
             }
+            .animation(
+                reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.78),
+                value: viewModel.checkedInDateKeys
+            )
 
             Divider()
                 .overlay(DailyColors.border)
 
-            // Legend (PRD §6)
-            HStack(spacing: 20) {
+            // Legend (Connected Streak, Missed, Note)
+            HStack(spacing: 16) {
                 HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.caption)
-                        .foregroundStyle(DailyColors.primary)
-                    Text(localization.string("calendar.legend_checked"))
+                    Capsule()
+                        .fill(DailyColors.primary)
+                        .frame(width: 20, height: 10)
+                    Text(localization.string("calendar.legend_streak"))
+                        .font(DailyTypography.caption)
+                        .foregroundStyle(DailyColors.textSecondary)
+                }
+
+                HStack(spacing: 6) {
+                    Circle()
+                        .strokeBorder(
+                            DailyColors.noteAccent.opacity(0.65),
+                            style: StrokeStyle(lineWidth: 1.25, dash: [2.5, 2])
+                        )
+                        .frame(width: 11, height: 11)
+                    Text(localization.string("calendar.legend_missed"))
                         .font(DailyTypography.caption)
                         .foregroundStyle(DailyColors.textSecondary)
                 }

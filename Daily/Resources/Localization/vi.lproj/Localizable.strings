@@ -161,4 +161,32 @@
 "security.error_unavailable" = "Xác thực sinh trắc học không khả dụng trên thiết bị này.";
 "security.error_lockout" = "Sinh trắc học tạm khóa do thử quá nhiều lần. Vui lòng dùng mật mã iPhone.";
 "security.error_failed" = "Xác thực không thành công. Vui lòng thử lại.";
+"today.streak_days" = "ngày";
+"today.streak_day_singular" = "ngày";
+"today.milestone_badge" = "Cột mốc %d ngày";
+"today.milestone_celebration" = "Tuyệt vời! Bạn đã đạt chuỗi %d ngày liên tiếp.";
+"a11y.streak_counter" = "Chuỗi hiện tại %d %@";
+"note.photos_optional" = "Ảnh đính kèm (tùy chọn)";
+"note.photos_add" = "Thêm ảnh";
+"note.photos_count" = "Ảnh đính kèm · %d/%d";
+"note.photos_count_simple" = "Ảnh đính kèm (%d)";
+"note.photos_importing" = "Đang xử lý ảnh…";
+"msg.photo_limit_exceeded" = "Mỗi ngày chỉ đính kèm tối đa %d ảnh.";
+"msg.photo_processing_failed" = "Không thể đọc hoặc xử lý ảnh đã chọn. Vui lòng thử ảnh khác.";
+"a11y.photo_open" = "Xem ảnh toàn màn hình";
+"a11y.photo_remove" = "Xóa ảnh đính kèm";
+"calendar.streak_headline" = "Chuỗi %d ngày";
+"calendar.streak_headline_singular" = "Chuỗi %d ngày";
+"calendar.streak_total_checkins" = "Tổng điểm danh";
+"calendar.streak_done_today_hint" = "Đã điểm danh · Giữ vững phong độ";
+"calendar.streak_ongoing_hint" = "Điểm danh hôm nay để nối chuỗi %d ngày";
+"calendar.streak_start_hint" = "Điểm danh hôm nay để bắt đầu chuỗi mới";
+"calendar.legend_streak" = "Chuỗi ngày";
+"calendar.legend_missed" = "Bỏ lỡ";
+"a11y.day_streak_length" = "chuỗi %d ngày";
+"note.photos_take_photo" = "Chụp ảnh";
+"note.photos_choose_library" = "Chọn từ thư viện";
+"msg.camera_unavailable" = "Thiết bị không có camera khả dụng. Hãy chọn ảnh từ thư viện.";
+"msg.camera_permission_denied" = "Chưa cấp quyền camera. Hãy bật Camera trong Cài đặt iOS để chụp ảnh.";
+
 

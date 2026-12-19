@@ -6,7 +6,7 @@ import XCTest
 final class DateKeyAndTimezoneTests: XCTestCase {
     /// AC08 & AC22: Historical dateKey and original checkInTimeZone remain stable after timezone shift.
     func testAC22_TimezoneChangePreservesHistoricalDateKeyAndOriginalTime() throws {
-        let schema = Schema([DailyRecord.self, NoteDraft.self, UserSettings.self])
+        let schema = Schema([DailyRecord.self, NoteDraft.self, NotePhotoAttachment.self, UserSettings.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [config])
         let repository = SwiftDataDailyRepository(modelContext: ModelContext(container))
@@ -58,7 +58,7 @@ final class DateKeyAndTimezoneTests: XCTestCase {
 
     /// AC26 & BR-09: If timezone shifts west so the editor's locked dateKey becomes a future date, commit is blocked.
     func testAC26_LockedDateKeyBecomingFutureBlocksCommit() throws {
-        let schema = Schema([DailyRecord.self, NoteDraft.self, UserSettings.self])
+        let schema = Schema([DailyRecord.self, NoteDraft.self, NotePhotoAttachment.self, UserSettings.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [config])
         let repository = SwiftDataDailyRepository(modelContext: ModelContext(container))

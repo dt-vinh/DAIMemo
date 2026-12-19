@@ -57,6 +57,15 @@
 		A10000010000000000000048 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000050 /* WidgetSnapshotStore.swift */; };
 		A10000010000000000000049 /* WidgetSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000051 /* WidgetSyncService.swift */; };
 		A10000010000000000000050 /* DailyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B00000010000000000000004 /* DailyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000010000000000000051 /* StreakMilestoneService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000053 /* StreakMilestoneService.swift */; };
+		A10000010000000000000052 /* StreakCounterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000054 /* StreakCounterView.swift */; };
+		A10000010000000000000053 /* StreakConfettiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000055 /* StreakConfettiView.swift */; };
+		A10000010000000000000054 /* NotePhotoAttachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000056 /* NotePhotoAttachment.swift */; };
+		A10000010000000000000055 /* PhotoStorageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000057 /* PhotoStorageService.swift */; };
+		A10000010000000000000056 /* PhotoAttachmentStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000058 /* PhotoAttachmentStripView.swift */; };
+		A10000010000000000000057 /* CalendarStreakService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000059 /* CalendarStreakService.swift */; };
+		A10000010000000000000058 /* CalendarStreakHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000060 /* CalendarStreakHeaderView.swift */; };
+		A10000010000000000000059 /* CameraCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000061 /* CameraCaptureView.swift */; };
 		A20000010000000000000001 /* MockClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* MockClock.swift */; };
 		A20000010000000000000002 /* DailyBusinessRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000002 /* DailyBusinessRulesTests.swift */; };
 		A20000010000000000000003 /* DateKeyAndTimezoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000003 /* DateKeyAndTimezoneTests.swift */; };
@@ -64,6 +73,9 @@
 		A20000010000000000000005 /* V11StatsSearchReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000005 /* V11StatsSearchReminderTests.swift */; };
 		A20000010000000000000006 /* BiometricAuthLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000006 /* BiometricAuthLifecycleTests.swift */; };
 		A20000010000000000000007 /* WidgetSnapshotRolloverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000007 /* WidgetSnapshotRolloverTests.swift */; };
+		A20000010000000000000008 /* StreakMilestoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000008 /* StreakMilestoneTests.swift */; };
+		A20000010000000000000009 /* NotePhotoAttachmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000009 /* NotePhotoAttachmentTests.swift */; };
+		A20000010000000000000010 /* CalendarStreakTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000010 /* CalendarStreakTests.swift */; };
 		A30000010000000000000001 /* DailyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000010000000000000001 /* DailyUITests.swift */; };
 		A40000010000000000000001 /* DailyWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000010000000000000001 /* DailyWidgetsBundle.swift */; };
 		A40000010000000000000002 /* DailyCheckInTimelineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000010000000000000002 /* DailyCheckInTimelineProvider.swift */; };
@@ -167,6 +179,15 @@
 		B10000010000000000000050 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Shared/WidgetSnapshotStore.swift; sourceTree = "<group>"; };
 		B10000010000000000000051 /* WidgetSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/WidgetSyncService.swift; sourceTree = "<group>"; };
 		B10000010000000000000052 /* Daily.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Daily/Resources/Daily.entitlements; sourceTree = "<group>"; };
+		B10000010000000000000053 /* StreakMilestoneService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/StreakMilestoneService.swift; sourceTree = "<group>"; };
+		B10000010000000000000054 /* StreakCounterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Today/StreakCounterView.swift; sourceTree = "<group>"; };
+		B10000010000000000000055 /* StreakConfettiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Today/StreakConfettiView.swift; sourceTree = "<group>"; };
+		B10000010000000000000056 /* NotePhotoAttachment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Models/NotePhotoAttachment.swift; sourceTree = "<group>"; };
+		B10000010000000000000057 /* PhotoStorageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/PhotoStorageService.swift; sourceTree = "<group>"; };
+		B10000010000000000000058 /* PhotoAttachmentStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Notes/PhotoAttachmentStripView.swift; sourceTree = "<group>"; };
+		B10000010000000000000059 /* CalendarStreakService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/CalendarStreakService.swift; sourceTree = "<group>"; };
+		B10000010000000000000060 /* CalendarStreakHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Calendar/CalendarStreakHeaderView.swift; sourceTree = "<group>"; };
+		B10000010000000000000061 /* CameraCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Notes/CameraCaptureView.swift; sourceTree = "<group>"; };
 		B20000010000000000000001 /* MockClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/MockClock.swift; sourceTree = "<group>"; };
 		B20000010000000000000002 /* DailyBusinessRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/DailyBusinessRulesTests.swift; sourceTree = "<group>"; };
 		B20000010000000000000003 /* DateKeyAndTimezoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/DateKeyAndTimezoneTests.swift; sourceTree = "<group>"; };
@@ -174,6 +195,9 @@
 		B20000010000000000000005 /* V11StatsSearchReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/V11StatsSearchReminderTests.swift; sourceTree = "<group>"; };
 		B20000010000000000000006 /* BiometricAuthLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/BiometricAuthLifecycleTests.swift; sourceTree = "<group>"; };
 		B20000010000000000000007 /* WidgetSnapshotRolloverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/WidgetSnapshotRolloverTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000008 /* StreakMilestoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/StreakMilestoneTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000009 /* NotePhotoAttachmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/NotePhotoAttachmentTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000010 /* CalendarStreakTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/CalendarStreakTests.swift; sourceTree = "<group>"; };
 		B30000010000000000000001 /* DailyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UITests/DailyUITests.swift; sourceTree = "<group>"; };
 		B40000010000000000000001 /* DailyWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyWidgets/DailyWidgetsBundle.swift; sourceTree = "<group>"; };
 		B40000010000000000000002 /* DailyCheckInTimelineProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyWidgets/DailyCheckInTimelineProvider.swift; sourceTree = "<group>"; };
@@ -254,6 +278,15 @@
 				B10000010000000000000050 /* WidgetSnapshotStore.swift */,
 				B10000010000000000000051 /* WidgetSyncService.swift */,
 				B10000010000000000000052 /* Daily.entitlements */,
+				B10000010000000000000053 /* StreakMilestoneService.swift */,
+				B10000010000000000000054 /* StreakCounterView.swift */,
+				B10000010000000000000055 /* StreakConfettiView.swift */,
+				B10000010000000000000056 /* NotePhotoAttachment.swift */,
+				B10000010000000000000057 /* PhotoStorageService.swift */,
+				B10000010000000000000058 /* PhotoAttachmentStripView.swift */,
+				B10000010000000000000059 /* CalendarStreakService.swift */,
+				B10000010000000000000060 /* CalendarStreakHeaderView.swift */,
+				B10000010000000000000061 /* CameraCaptureView.swift */,
 				B20000010000000000000001 /* MockClock.swift */,
 				B20000010000000000000002 /* DailyBusinessRulesTests.swift */,
 				B20000010000000000000003 /* DateKeyAndTimezoneTests.swift */,
@@ -261,6 +294,9 @@
 				B20000010000000000000005 /* V11StatsSearchReminderTests.swift */,
 				B20000010000000000000006 /* BiometricAuthLifecycleTests.swift */,
 				B20000010000000000000007 /* WidgetSnapshotRolloverTests.swift */,
+				B20000010000000000000008 /* StreakMilestoneTests.swift */,
+				B20000010000000000000009 /* NotePhotoAttachmentTests.swift */,
+				B20000010000000000000010 /* CalendarStreakTests.swift */,
 				B30000010000000000000001 /* DailyUITests.swift */,
 			);
 			name = Daily;
@@ -461,6 +497,15 @@
 				A10000010000000000000047 /* BiometricLockView.swift in Sources */,
 				A10000010000000000000048 /* WidgetSnapshotStore.swift in Sources */,
 				A10000010000000000000049 /* WidgetSyncService.swift in Sources */,
+				A10000010000000000000051 /* StreakMilestoneService.swift in Sources */,
+				A10000010000000000000052 /* StreakCounterView.swift in Sources */,
+				A10000010000000000000053 /* StreakConfettiView.swift in Sources */,
+				A10000010000000000000054 /* NotePhotoAttachment.swift in Sources */,
+				A10000010000000000000055 /* PhotoStorageService.swift in Sources */,
+				A10000010000000000000056 /* PhotoAttachmentStripView.swift in Sources */,
+				A10000010000000000000057 /* CalendarStreakService.swift in Sources */,
+				A10000010000000000000058 /* CalendarStreakHeaderView.swift in Sources */,
+				A10000010000000000000059 /* CameraCaptureView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -475,6 +520,9 @@
 				A20000010000000000000005 /* V11StatsSearchReminderTests.swift in Sources */,
 				A20000010000000000000006 /* BiometricAuthLifecycleTests.swift in Sources */,
 				A20000010000000000000007 /* WidgetSnapshotRolloverTests.swift in Sources */,
+				A20000010000000000000008 /* StreakMilestoneTests.swift in Sources */,
+				A20000010000000000000009 /* NotePhotoAttachmentTests.swift in Sources */,
+				A20000010000000000000010 /* CalendarStreakTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

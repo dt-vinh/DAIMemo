@@ -44,8 +44,18 @@ protocol DailyRepositoryProtocol: AnyObject {
         clock: ClockProviding
     ) throws -> NoteSaveOutcome
 
-    /// Deletes official note metadata AND any NoteDraft for dateKey while preserving check-in (BR-06, BR-10, AC17).
+    /// Deletes official note metadata, any NoteDraft, AND attached photos for dateKey while preserving check-in (BR-06, BR-10, AC17).
     func deleteNoteAndDraft(for dateKey: String) throws -> DailySnapshot
+
+    /// Processes and stores an offline on-device photo attachment for today or a past date (BR-06, BR-09, NFR-01).
+    func addPhotoAttachment(
+        for dateKey: String,
+        imageData: Data,
+        clock: ClockProviding
+    ) throws -> DailySnapshot
+
+    /// Removes a single on-device photo attachment and cleans up its sandbox file after commit.
+    func removePhotoAttachment(id: UUID, dateKey: String) throws -> DailySnapshot
 }
 
 struct UserSettingsSnapshot: Equatable, Sendable {

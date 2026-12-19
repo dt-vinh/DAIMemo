@@ -1,12 +1,15 @@
+import PhotosUI
 import SwiftUI
 import UIKit
 
 /// Screen S03 – Daily Note Editor: Locked business dateKey, optional 120-char title,
-/// 10,000-char multiline editor, autosave indicator, copy-on-error fallback, and confirmed deletion.
+/// 10,000-char multiline editor, quiet offline photo strip, autosave indicator, and confirmed deletion.
 struct NoteEditorView: View {
     private let localization: LocalizationService
     @State private var viewModel: NoteEditorViewModel
     @State private var lastPlayedSaveCount: Int = 0
+    @State private var pickerItems: [PhotosPickerItem] = []
+    @State private var selectedPhotoForLightbox: NotePhotoSnapshot?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var focusedField: Field?
@@ -39,6 +42,28 @@ struct NoteEditorView: View {
                 headerDateBlock
                 titleFieldCard
                 contentEditorCard
+                PhotoAttachmentStripView(
+                    photos: viewModel.photos,
+                    maxPhotos: NoteConstraints.maxPhotosPerDay,
+                    isEditable: true,
+                    isImporting: viewModel.isImportingPhotos,
+                    errorMessage: viewModel.photoErrorMessage,
+                    localization: localization,
+                    pickerItems: $pickerItems,
+                    onRequestCamera: {
+                        focusedField = nil
+                        Task {
+                            await viewModel.requestCameraCapture()
+                        }
+                    },
+                    onTapPhoto: { photo in
+                        focusedField = nil
+                        selectedPhotoForLightbox = photo
+                    },
+                    onRemovePhoto: { id in
+                        viewModel.removePhoto(id: id)
+                    }
+                )
                 statusAndActionsFooter
             }
             .padding(.horizontal, DailySpacing.screenHorizontal)
@@ -123,6 +148,34 @@ struct NoteEditorView: View {
         .onChange(of: viewModel.noteSaveSuccessCount) { _, _ in
             guard scenePhase == .active else { return }
             triggerNoteSaveHapticIfNeeded()
+        }
+        .onChange(of: pickerItems) { _, newItems in
+            guard !newItems.isEmpty else { return }
+            let picked = newItems
+            pickerItems = []
+            Task {
+                await viewModel.importPickedPhotos(picked)
+            }
+        }
+        .fullScreenCover(item: $selectedPhotoForLightbox) { photo in
+            PhotoLightboxView(
+                photo: photo,
+                localization: localization,
+                onDelete: {
+                    viewModel.removePhoto(id: photo.id)
+                }
+            )
+        }
+        .fullScreenCover(isPresented: $viewModel.showCameraCapture) {
+            CameraCaptureView(
+                onCaptureData: { data in
+                    viewModel.importCapturedPhotoData(data)
+                },
+                onCancel: {
+                    viewModel.showCameraCapture = false
+                }
+            )
+            .ignoresSafeArea()
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {

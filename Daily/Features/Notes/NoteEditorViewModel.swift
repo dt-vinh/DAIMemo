@@ -1,5 +1,7 @@
 import Foundation
 import Observation
+import PhotosUI
+import SwiftUI
 
 enum NoteSaveStatus: Equatable {
     case idle
@@ -29,7 +31,11 @@ final class NoteEditorViewModel {
     private(set) var hasDraft: Bool = false
     private(set) var lastSavedAt: Date?
     private(set) var noteSaveSuccessCount: Int = 0
+    private(set) var photos: [NotePhotoSnapshot] = []
+    private(set) var isImportingPhotos: Bool = false
 
+    var photoErrorMessage: String?
+    var showCameraCapture: Bool = false
     var showDeleteConfirmation: Bool = false
     var showUnsavedExitConfirmation: Bool = false
     var copiedFeedbackVisible: Bool = false
@@ -54,7 +60,9 @@ final class NoteEditorViewModel {
     var contentGraphemeCount: Int { content.graphemeCount }
     var isTitleOverLimit: Bool { titleGraphemeCount > NoteConstraints.maxTitleLength }
     var isContentOverLimit: Bool { contentGraphemeCount > NoteConstraints.maxContentLength }
-    var canShowDelete: Bool { hasCommittedNote || hasDraft }
+    var canShowDelete: Bool { hasCommittedNote || hasDraft || !photos.isEmpty }
+    var remainingPhotoSlots: Int { max(0, NoteConstraints.maxPhotosPerDay - photos.count) }
+    var canAddMorePhotos: Bool { remainingPhotoSlots > 0 && !isImportingPhotos }
 
     var formattedDate: String {
         DailyDateFormatter.formattedShortDate(dateKey: dateKey, language: localization.language)
@@ -66,6 +74,8 @@ final class NoteEditorViewModel {
             hasCommittedNote = snapshot.hasCommittedNote
             hasDraft = snapshot.hasDraft
             lastSavedAt = snapshot.noteUpdatedAt
+            photos = snapshot.photos
+            photoErrorMessage = nil
 
             if snapshot.hasDraft {
                 // PRD §11.1: Restore draft if one exists
@@ -149,12 +159,127 @@ final class NoteEditorViewModel {
             hasUnsavedChanges = false
             title = ""
             content = ""
+            photos = []
+            photoErrorMessage = nil
             HapticFeedback.warning()
             return true
         } catch {
             HapticFeedback.error()
             saveStatus = .persistenceError(localization.string("msg.save_error"))
             return false
+        }
+    }
+
+    /// Loads selected items from privacy-preserving PhotosPicker and stores them locally on-device.
+    func importPickedPhotos(_ items: [PhotosPickerItem]) async {
+        guard !items.isEmpty else { return }
+        isImportingPhotos = true
+        photoErrorMessage = nil
+        defer { isImportingPhotos = false }
+
+        var addedAny = false
+        for item in items {
+            if remainingPhotoSlots == 0 {
+                photoErrorMessage = localization.string(
+                    "msg.photo_limit_exceeded",
+                    NoteConstraints.maxPhotosPerDay
+                )
+                HapticFeedback.warning()
+                break
+            }
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    photoErrorMessage = localization.string("msg.photo_processing_failed")
+                    HapticFeedback.error()
+                    continue
+                }
+                if attachPhotoData(data) {
+                    addedAny = true
+                }
+            } catch {
+                photoErrorMessage = localization.string("msg.photo_processing_failed")
+                HapticFeedback.error()
+            }
+        }
+
+        if addedAny {
+            HapticFeedback.noteSaved()
+        }
+    }
+
+    /// Verifies camera hardware availability and permission before presenting native CameraCaptureView.
+    func requestCameraCapture() async {
+        guard remainingPhotoSlots > 0 else {
+            photoErrorMessage = localization.string(
+                "msg.photo_limit_exceeded",
+                NoteConstraints.maxPhotosPerDay
+            )
+            HapticFeedback.warning()
+            return
+        }
+
+        let access = await CameraAuthorizationService.requestAccessIfNeeded()
+        switch access {
+        case .authorized:
+            photoErrorMessage = nil
+            showCameraCapture = true
+        case .unavailable:
+            photoErrorMessage = localization.string("msg.camera_unavailable")
+            HapticFeedback.warning()
+        case .denied:
+            photoErrorMessage = localization.string("msg.camera_permission_denied")
+            HapticFeedback.warning()
+        }
+    }
+
+    /// Processes and persists a newly captured camera image into SwiftData binary storage.
+    func importCapturedPhotoData(_ data: Data) {
+        showCameraCapture = false
+        isImportingPhotos = true
+        photoErrorMessage = nil
+        defer { isImportingPhotos = false }
+
+        if attachPhotoData(data) {
+            HapticFeedback.noteSaved()
+        }
+    }
+
+    @discardableResult
+    func attachPhotoData(_ data: Data) -> Bool {
+        do {
+            let updated = try repository.addPhotoAttachment(
+                for: dateKey,
+                imageData: data,
+                clock: clock
+            )
+            photos = updated.photos
+            photoErrorMessage = nil
+            return true
+        } catch let error as DailyError {
+            HapticFeedback.error()
+            switch error {
+            case let .photoLimitExceeded(max):
+                photoErrorMessage = localization.string(error.messageKey, max)
+            default:
+                photoErrorMessage = localization.string(error.messageKey)
+            }
+            return false
+        } catch {
+            HapticFeedback.error()
+            photoErrorMessage = localization.string("msg.save_error")
+            return false
+        }
+    }
+
+    func removePhoto(id: UUID) {
+        do {
+            let updated = try repository.removePhotoAttachment(id: id, dateKey: dateKey)
+            photos = updated.photos
+            photoErrorMessage = nil
+            HapticFeedback.impact(.light)
+        } catch {
+            HapticFeedback.error()
+            photoErrorMessage = localization.string("msg.save_error")
         }
     }
 
