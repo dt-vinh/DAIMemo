@@ -1,0 +1,6 @@
+{
+  "name": "Daily — Check-in & Notes (iOS V1.0)",
+  "description": "Native iOS (SwiftUI + SwiftData) offline-first daily check-in and personal notes application with complete Xcode project source, unit/UI tests, PRD traceability, and interactive iPhone simulator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,709 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* DailyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* DailyApp.swift */; };
+		A10000010000000000000002 /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000002 /* AppContainer.swift */; };
+		A10000010000000000000003 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000003 /* RootTabView.swift */; };
+		A10000010000000000000004 /* StoreErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000004 /* StoreErrorView.swift */; };
+		A10000010000000000000005 /* DailyRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000005 /* DailyRecord.swift */; };
+		A10000010000000000000006 /* NoteDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000006 /* NoteDraft.swift */; };
+		A10000010000000000000007 /* UserSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000007 /* UserSettings.swift */; };
+		A10000010000000000000008 /* DayStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000008 /* DayStatus.swift */; };
+		A10000010000000000000009 /* AppError.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000009 /* AppError.swift */; };
+		A10000010000000000000010 /* ClockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000010 /* ClockService.swift */; };
+		A10000010000000000000011 /* DateKeyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000011 /* DateKeyService.swift */; };
+		A10000010000000000000012 /* LocalizationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000012 /* LocalizationService.swift */; };
+		A10000010000000000000013 /* DailyRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000013 /* DailyRepository.swift */; };
+		A10000010000000000000014 /* SwiftDataDailyRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000014 /* SwiftDataDailyRepository.swift */; };
+		A10000010000000000000015 /* String+Grapheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000015 /* String+Grapheme.swift */; };
+		A10000010000000000000016 /* Date+Formatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* Date+Formatting.swift */; };
+		A10000010000000000000017 /* DebounceTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000017 /* DebounceTask.swift */; };
+		A10000010000000000000018 /* HapticFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000018 /* HapticFeedback.swift */; };
+		A10000010000000000000019 /* DailyColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000019 /* DailyColors.swift */; };
+		A10000010000000000000020 /* DailyTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000020 /* DailyTypography.swift */; };
+		A10000010000000000000021 /* PrimaryActionButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000021 /* PrimaryActionButton.swift */; };
+		A10000010000000000000022 /* DailyCardModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000022 /* DailyCardModifier.swift */; };
+		A10000010000000000000023 /* ToastBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000023 /* ToastBannerView.swift */; };
+		A10000010000000000000024 /* CheckInCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000024 /* CheckInCardView.swift */; };
+		A10000010000000000000025 /* TodayViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000025 /* TodayViewModel.swift */; };
+		A10000010000000000000026 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000026 /* TodayView.swift */; };
+		A10000010000000000000027 /* NoteEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000027 /* NoteEditorViewModel.swift */; };
+		A10000010000000000000028 /* NoteEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000028 /* NoteEditorView.swift */; };
+		A10000010000000000000029 /* CalendarViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000029 /* CalendarViewModel.swift */; };
+		A10000010000000000000030 /* CalendarDayCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000030 /* CalendarDayCell.swift */; };
+		A10000010000000000000031 /* MonthYearPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000031 /* MonthYearPickerSheet.swift */; };
+		A10000010000000000000032 /* CalendarTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000032 /* CalendarTabView.swift */; };
+		A10000010000000000000033 /* DailyDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000033 /* DailyDetailViewModel.swift */; };
+		A10000010000000000000034 /* DailyDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000034 /* DailyDetailView.swift */; };
+		A10000010000000000000035 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000035 /* SettingsView.swift */; };
+		A10000010000000000000036 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000036 /* L10n.swift */; };
+		A10000010000000000000037 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000037 /* Assets.xcassets */; };
+		A10000010000000000000038 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C10000010000000000000001 /* Localizable.strings */; };
+		A10000010000000000000039 /* StatisticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000041 /* StatisticsService.swift */; };
+		A10000010000000000000040 /* NoteSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000042 /* NoteSearchService.swift */; };
+		A10000010000000000000041 /* ReminderSchedulerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000043 /* ReminderSchedulerService.swift */; };
+		A10000010000000000000042 /* StatisticsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000044 /* StatisticsViewModel.swift */; };
+		A10000010000000000000043 /* StatisticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000045 /* StatisticsView.swift */; };
+		A10000010000000000000044 /* NoteSearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000046 /* NoteSearchViewModel.swift */; };
+		A10000010000000000000045 /* NoteSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000047 /* NoteSearchView.swift */; };
+		A10000010000000000000046 /* BiometricAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000048 /* BiometricAuthService.swift */; };
+		A10000010000000000000047 /* BiometricLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000049 /* BiometricLockView.swift */; };
+		A10000010000000000000048 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000050 /* WidgetSnapshotStore.swift */; };
+		A10000010000000000000049 /* WidgetSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000051 /* WidgetSyncService.swift */; };
+		A10000010000000000000050 /* DailyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B00000010000000000000004 /* DailyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A20000010000000000000001 /* MockClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* MockClock.swift */; };
+		A20000010000000000000002 /* DailyBusinessRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000002 /* DailyBusinessRulesTests.swift */; };
+		A20000010000000000000003 /* DateKeyAndTimezoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000003 /* DateKeyAndTimezoneTests.swift */; };
+		A20000010000000000000004 /* NoteValidationAndDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000004 /* NoteValidationAndDraftTests.swift */; };
+		A20000010000000000000005 /* V11StatsSearchReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000005 /* V11StatsSearchReminderTests.swift */; };
+		A20000010000000000000006 /* BiometricAuthLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000006 /* BiometricAuthLifecycleTests.swift */; };
+		A20000010000000000000007 /* WidgetSnapshotRolloverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000007 /* WidgetSnapshotRolloverTests.swift */; };
+		A30000010000000000000001 /* DailyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000010000000000000001 /* DailyUITests.swift */; };
+		A40000010000000000000001 /* DailyWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000010000000000000001 /* DailyWidgetsBundle.swift */; };
+		A40000010000000000000002 /* DailyCheckInTimelineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000010000000000000002 /* DailyCheckInTimelineProvider.swift */; };
+		A40000010000000000000003 /* DailyCheckInWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000010000000000000003 /* DailyCheckInWidgetView.swift */; };
+		A40000010000000000000004 /* DailyCheckInWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000010000000000000004 /* DailyCheckInWidget.swift */; };
+		A40000010000000000000005 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000050 /* WidgetSnapshotStore.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D10000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F10000010000000000000001;
+			remoteInfo = Daily;
+		};
+		D10000010000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F10000010000000000000001;
+			remoteInfo = Daily;
+		};
+		D10000010000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F10000010000000000000004;
+			remoteInfo = DailyWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F50000010000000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000010000000000000050 /* DailyWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		B00000010000000000000001 /* Daily.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Daily.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000010000000000000002 /* DailyUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DailyUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000010000000000000003 /* DailyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DailyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000010000000000000004 /* DailyWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DailyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000010000000000000001 /* DailyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/App/DailyApp.swift; sourceTree = "<group>"; };
+		B10000010000000000000002 /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/App/AppContainer.swift; sourceTree = "<group>"; };
+		B10000010000000000000003 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/App/RootTabView.swift; sourceTree = "<group>"; };
+		B10000010000000000000004 /* StoreErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/App/StoreErrorView.swift; sourceTree = "<group>"; };
+		B10000010000000000000005 /* DailyRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Models/DailyRecord.swift; sourceTree = "<group>"; };
+		B10000010000000000000006 /* NoteDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Models/NoteDraft.swift; sourceTree = "<group>"; };
+		B10000010000000000000007 /* UserSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Models/UserSettings.swift; sourceTree = "<group>"; };
+		B10000010000000000000008 /* DayStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Models/DayStatus.swift; sourceTree = "<group>"; };
+		B10000010000000000000009 /* AppError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Models/AppError.swift; sourceTree = "<group>"; };
+		B10000010000000000000010 /* ClockService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/ClockService.swift; sourceTree = "<group>"; };
+		B10000010000000000000011 /* DateKeyService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/DateKeyService.swift; sourceTree = "<group>"; };
+		B10000010000000000000012 /* LocalizationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/LocalizationService.swift; sourceTree = "<group>"; };
+		B10000010000000000000013 /* DailyRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Repositories/DailyRepository.swift; sourceTree = "<group>"; };
+		B10000010000000000000014 /* SwiftDataDailyRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Repositories/SwiftDataDailyRepository.swift; sourceTree = "<group>"; };
+		B10000010000000000000015 /* String+Grapheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Daily/Core/Extensions/String+Grapheme.swift"; sourceTree = "<group>"; };
+		B10000010000000000000016 /* Date+Formatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Daily/Core/Extensions/Date+Formatting.swift"; sourceTree = "<group>"; };
+		B10000010000000000000017 /* DebounceTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Utilities/DebounceTask.swift; sourceTree = "<group>"; };
+		B10000010000000000000018 /* HapticFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Utilities/HapticFeedback.swift; sourceTree = "<group>"; };
+		B10000010000000000000019 /* DailyColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/DesignSystem/Colors/DailyColors.swift; sourceTree = "<group>"; };
+		B10000010000000000000020 /* DailyTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/DesignSystem/Typography/DailyTypography.swift; sourceTree = "<group>"; };
+		B10000010000000000000021 /* PrimaryActionButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/DesignSystem/Components/PrimaryActionButton.swift; sourceTree = "<group>"; };
+		B10000010000000000000022 /* DailyCardModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/DesignSystem/Components/DailyCardModifier.swift; sourceTree = "<group>"; };
+		B10000010000000000000023 /* ToastBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/DesignSystem/Components/ToastBannerView.swift; sourceTree = "<group>"; };
+		B10000010000000000000024 /* CheckInCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/CheckIn/CheckInCardView.swift; sourceTree = "<group>"; };
+		B10000010000000000000025 /* TodayViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Today/TodayViewModel.swift; sourceTree = "<group>"; };
+		B10000010000000000000026 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Today/TodayView.swift; sourceTree = "<group>"; };
+		B10000010000000000000027 /* NoteEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Notes/NoteEditorViewModel.swift; sourceTree = "<group>"; };
+		B10000010000000000000028 /* NoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Notes/NoteEditorView.swift; sourceTree = "<group>"; };
+		B10000010000000000000029 /* CalendarViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Calendar/CalendarViewModel.swift; sourceTree = "<group>"; };
+		B10000010000000000000030 /* CalendarDayCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Calendar/CalendarDayCell.swift; sourceTree = "<group>"; };
+		B10000010000000000000031 /* MonthYearPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Calendar/MonthYearPickerSheet.swift; sourceTree = "<group>"; };
+		B10000010000000000000032 /* CalendarTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Calendar/CalendarTabView.swift; sourceTree = "<group>"; };
+		B10000010000000000000033 /* DailyDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/DailyDetail/DailyDetailViewModel.swift; sourceTree = "<group>"; };
+		B10000010000000000000034 /* DailyDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/DailyDetail/DailyDetailView.swift; sourceTree = "<group>"; };
+		B10000010000000000000035 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Settings/SettingsView.swift; sourceTree = "<group>"; };
+		B10000010000000000000036 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Resources/Localization/L10n.swift; sourceTree = "<group>"; };
+		B10000010000000000000037 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Daily/Resources/Assets.xcassets; sourceTree = "<group>"; };
+		B10000010000000000000038 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Daily/Resources/Info.plist; sourceTree = "<group>"; };
+		B10000010000000000000039 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = vi; path = Daily/Resources/Localization/vi.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B10000010000000000000040 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Daily/Resources/Localization/en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B10000010000000000000041 /* StatisticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/StatisticsService.swift; sourceTree = "<group>"; };
+		B10000010000000000000042 /* NoteSearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/NoteSearchService.swift; sourceTree = "<group>"; };
+		B10000010000000000000043 /* ReminderSchedulerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/ReminderSchedulerService.swift; sourceTree = "<group>"; };
+		B10000010000000000000044 /* StatisticsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Statistics/StatisticsViewModel.swift; sourceTree = "<group>"; };
+		B10000010000000000000045 /* StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Statistics/StatisticsView.swift; sourceTree = "<group>"; };
+		B10000010000000000000046 /* NoteSearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Search/NoteSearchViewModel.swift; sourceTree = "<group>"; };
+		B10000010000000000000047 /* NoteSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Features/Search/NoteSearchView.swift; sourceTree = "<group>"; };
+		B10000010000000000000048 /* BiometricAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/BiometricAuthService.swift; sourceTree = "<group>"; };
+		B10000010000000000000049 /* BiometricLockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/App/BiometricLockView.swift; sourceTree = "<group>"; };
+		B10000010000000000000050 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Shared/WidgetSnapshotStore.swift; sourceTree = "<group>"; };
+		B10000010000000000000051 /* WidgetSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Core/Services/WidgetSyncService.swift; sourceTree = "<group>"; };
+		B10000010000000000000052 /* Daily.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Daily/Resources/Daily.entitlements; sourceTree = "<group>"; };
+		B20000010000000000000001 /* MockClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/MockClock.swift; sourceTree = "<group>"; };
+		B20000010000000000000002 /* DailyBusinessRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/DailyBusinessRulesTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000003 /* DateKeyAndTimezoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/DateKeyAndTimezoneTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000004 /* NoteValidationAndDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/NoteValidationAndDraftTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000005 /* V11StatsSearchReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/V11StatsSearchReminderTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000006 /* BiometricAuthLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/BiometricAuthLifecycleTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000007 /* WidgetSnapshotRolloverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UnitTests/WidgetSnapshotRolloverTests.swift; sourceTree = "<group>"; };
+		B30000010000000000000001 /* DailyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Daily/Tests/UITests/DailyUITests.swift; sourceTree = "<group>"; };
+		B40000010000000000000001 /* DailyWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyWidgets/DailyWidgetsBundle.swift; sourceTree = "<group>"; };
+		B40000010000000000000002 /* DailyCheckInTimelineProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyWidgets/DailyCheckInTimelineProvider.swift; sourceTree = "<group>"; };
+		B40000010000000000000003 /* DailyCheckInWidgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyWidgets/DailyCheckInWidgetView.swift; sourceTree = "<group>"; };
+		B40000010000000000000004 /* DailyCheckInWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyWidgets/DailyCheckInWidget.swift; sourceTree = "<group>"; };
+		B40000010000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = DailyWidgets/Info.plist; sourceTree = "<group>"; };
+		B40000010000000000000006 /* DailyWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DailyWidgets/DailyWidgets.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F20000010000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F20000010000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F20000010000000000000003 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F20000010000000000000004 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G00000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G00000010000000000000002 /* Daily */,
+				G00000010000000000000004 /* DailyWidgets */,
+				G00000010000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G00000010000000000000002 /* Daily */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* DailyApp.swift */,
+				B10000010000000000000002 /* AppContainer.swift */,
+				B10000010000000000000003 /* RootTabView.swift */,
+				B10000010000000000000004 /* StoreErrorView.swift */,
+				B10000010000000000000005 /* DailyRecord.swift */,
+				B10000010000000000000006 /* NoteDraft.swift */,
+				B10000010000000000000007 /* UserSettings.swift */,
+				B10000010000000000000008 /* DayStatus.swift */,
+				B10000010000000000000009 /* AppError.swift */,
+				B10000010000000000000010 /* ClockService.swift */,
+				B10000010000000000000011 /* DateKeyService.swift */,
+				B10000010000000000000012 /* LocalizationService.swift */,
+				B10000010000000000000013 /* DailyRepository.swift */,
+				B10000010000000000000014 /* SwiftDataDailyRepository.swift */,
+				B10000010000000000000015 /* String+Grapheme.swift */,
+				B10000010000000000000016 /* Date+Formatting.swift */,
+				B10000010000000000000017 /* DebounceTask.swift */,
+				B10000010000000000000018 /* HapticFeedback.swift */,
+				B10000010000000000000019 /* DailyColors.swift */,
+				B10000010000000000000020 /* DailyTypography.swift */,
+				B10000010000000000000021 /* PrimaryActionButton.swift */,
+				B10000010000000000000022 /* DailyCardModifier.swift */,
+				B10000010000000000000023 /* ToastBannerView.swift */,
+				B10000010000000000000024 /* CheckInCardView.swift */,
+				B10000010000000000000025 /* TodayViewModel.swift */,
+				B10000010000000000000026 /* TodayView.swift */,
+				B10000010000000000000027 /* NoteEditorViewModel.swift */,
+				B10000010000000000000028 /* NoteEditorView.swift */,
+				B10000010000000000000029 /* CalendarViewModel.swift */,
+				B10000010000000000000030 /* CalendarDayCell.swift */,
+				B10000010000000000000031 /* MonthYearPickerSheet.swift */,
+				B10000010000000000000032 /* CalendarTabView.swift */,
+				B10000010000000000000033 /* DailyDetailViewModel.swift */,
+				B10000010000000000000034 /* DailyDetailView.swift */,
+				B10000010000000000000035 /* SettingsView.swift */,
+				B10000010000000000000036 /* L10n.swift */,
+				B10000010000000000000037 /* Assets.xcassets */,
+				B10000010000000000000038 /* Info.plist */,
+				C10000010000000000000001 /* Localizable.strings */,
+				B10000010000000000000041 /* StatisticsService.swift */,
+				B10000010000000000000042 /* NoteSearchService.swift */,
+				B10000010000000000000043 /* ReminderSchedulerService.swift */,
+				B10000010000000000000044 /* StatisticsViewModel.swift */,
+				B10000010000000000000045 /* StatisticsView.swift */,
+				B10000010000000000000046 /* NoteSearchViewModel.swift */,
+				B10000010000000000000047 /* NoteSearchView.swift */,
+				B10000010000000000000048 /* BiometricAuthService.swift */,
+				B10000010000000000000049 /* BiometricLockView.swift */,
+				B10000010000000000000050 /* WidgetSnapshotStore.swift */,
+				B10000010000000000000051 /* WidgetSyncService.swift */,
+				B10000010000000000000052 /* Daily.entitlements */,
+				B20000010000000000000001 /* MockClock.swift */,
+				B20000010000000000000002 /* DailyBusinessRulesTests.swift */,
+				B20000010000000000000003 /* DateKeyAndTimezoneTests.swift */,
+				B20000010000000000000004 /* NoteValidationAndDraftTests.swift */,
+				B20000010000000000000005 /* V11StatsSearchReminderTests.swift */,
+				B20000010000000000000006 /* BiometricAuthLifecycleTests.swift */,
+				B20000010000000000000007 /* WidgetSnapshotRolloverTests.swift */,
+				B30000010000000000000001 /* DailyUITests.swift */,
+			);
+			name = Daily;
+			sourceTree = "<group>";
+		};
+		G00000010000000000000004 /* DailyWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				B40000010000000000000001 /* DailyWidgetsBundle.swift */,
+				B40000010000000000000002 /* DailyCheckInTimelineProvider.swift */,
+				B40000010000000000000003 /* DailyCheckInWidgetView.swift */,
+				B40000010000000000000004 /* DailyCheckInWidget.swift */,
+				B40000010000000000000005 /* Info.plist */,
+				B40000010000000000000006 /* DailyWidgets.entitlements */,
+			);
+			name = DailyWidgets;
+			sourceTree = "<group>";
+		};
+		G00000010000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B00000010000000000000001 /* Daily.app */,
+				B00000010000000000000004 /* DailyWidgets.appex */,
+				B00000010000000000000002 /* DailyUnitTests.xctest */,
+				B00000010000000000000003 /* DailyUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F10000010000000000000001 /* Daily */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = H10000010000000000000002 /* Build configuration list for PBXNativeTarget "Daily" */;
+			buildPhases = (
+				F30000010000000000000001 /* Sources */,
+				F20000010000000000000001 /* Frameworks */,
+				F40000010000000000000001 /* Resources */,
+				F50000010000000000000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = ();
+			dependencies = (
+				D20000010000000000000003 /* PBXTargetDependency */,
+			);
+			name = Daily;
+			productName = Daily;
+			productReference = B00000010000000000000001 /* Daily.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F10000010000000000000002 /* DailyUnitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = H10000010000000000000003 /* Build configuration list for PBXNativeTarget "DailyUnitTests" */;
+			buildPhases = (
+				F30000010000000000000002 /* Sources */,
+				F20000010000000000000002 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (
+				D20000010000000000000001 /* PBXTargetDependency */,
+			);
+			name = DailyUnitTests;
+			productName = DailyUnitTests;
+			productReference = B00000010000000000000002 /* DailyUnitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		F10000010000000000000003 /* DailyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = H10000010000000000000004 /* Build configuration list for PBXNativeTarget "DailyUITests" */;
+			buildPhases = (
+				F30000010000000000000003 /* Sources */,
+				F20000010000000000000003 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (
+				D20000010000000000000002 /* PBXTargetDependency */,
+			);
+			name = DailyUITests;
+			productName = DailyUITests;
+			productReference = B00000010000000000000003 /* DailyUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		F10000010000000000000004 /* DailyWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = H10000010000000000000005 /* Build configuration list for PBXNativeTarget "DailyWidgets" */;
+			buildPhases = (
+				F30000010000000000000004 /* Sources */,
+				F20000010000000000000004 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = DailyWidgets;
+			productName = DailyWidgets;
+			productReference = B00000010000000000000004 /* DailyWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					F10000010000000000000002 = {
+						TestTargetID = F10000010000000000000001;
+					};
+					F10000010000000000000003 = {
+						TestTargetID = F10000010000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = H10000010000000000000001 /* Build configuration list for PBXProject "Daily" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = vi;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				vi,
+				en,
+				Base,
+			);
+			mainGroup = G00000010000000000000001;
+			productRefGroup = G00000010000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F10000010000000000000001 /* Daily */,
+				F10000010000000000000004 /* DailyWidgets */,
+				F10000010000000000000002 /* DailyUnitTests */,
+				F10000010000000000000003 /* DailyUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F40000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000037 /* Assets.xcassets in Resources */,
+				A10000010000000000000038 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F30000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* DailyApp.swift in Sources */,
+				A10000010000000000000002 /* AppContainer.swift in Sources */,
+				A10000010000000000000003 /* RootTabView.swift in Sources */,
+				A10000010000000000000004 /* StoreErrorView.swift in Sources */,
+				A10000010000000000000005 /* DailyRecord.swift in Sources */,
+				A10000010000000000000006 /* NoteDraft.swift in Sources */,
+				A10000010000000000000007 /* UserSettings.swift in Sources */,
+				A10000010000000000000008 /* DayStatus.swift in Sources */,
+				A10000010000000000000009 /* AppError.swift in Sources */,
+				A10000010000000000000010 /* ClockService.swift in Sources */,
+				A10000010000000000000011 /* DateKeyService.swift in Sources */,
+				A10000010000000000000012 /* LocalizationService.swift in Sources */,
+				A10000010000000000000013 /* DailyRepository.swift in Sources */,
+				A10000010000000000000014 /* SwiftDataDailyRepository.swift in Sources */,
+				A10000010000000000000015 /* String+Grapheme.swift in Sources */,
+				A10000010000000000000016 /* Date+Formatting.swift in Sources */,
+				A10000010000000000000017 /* DebounceTask.swift in Sources */,
+				A10000010000000000000018 /* HapticFeedback.swift in Sources */,
+				A10000010000000000000019 /* DailyColors.swift in Sources */,
+				A10000010000000000000020 /* DailyTypography.swift in Sources */,
+				A10000010000000000000021 /* PrimaryActionButton.swift in Sources */,
+				A10000010000000000000022 /* DailyCardModifier.swift in Sources */,
+				A10000010000000000000023 /* ToastBannerView.swift in Sources */,
+				A10000010000000000000024 /* CheckInCardView.swift in Sources */,
+				A10000010000000000000025 /* TodayViewModel.swift in Sources */,
+				A10000010000000000000026 /* TodayView.swift in Sources */,
+				A10000010000000000000027 /* NoteEditorViewModel.swift in Sources */,
+				A10000010000000000000028 /* NoteEditorView.swift in Sources */,
+				A10000010000000000000029 /* CalendarViewModel.swift in Sources */,
+				A10000010000000000000030 /* CalendarDayCell.swift in Sources */,
+				A10000010000000000000031 /* MonthYearPickerSheet.swift in Sources */,
+				A10000010000000000000032 /* CalendarTabView.swift in Sources */,
+				A10000010000000000000033 /* DailyDetailViewModel.swift in Sources */,
+				A10000010000000000000034 /* DailyDetailView.swift in Sources */,
+				A10000010000000000000035 /* SettingsView.swift in Sources */,
+				A10000010000000000000036 /* L10n.swift in Sources */,
+				A10000010000000000000039 /* StatisticsService.swift in Sources */,
+				A10000010000000000000040 /* NoteSearchService.swift in Sources */,
+				A10000010000000000000041 /* ReminderSchedulerService.swift in Sources */,
+				A10000010000000000000042 /* StatisticsViewModel.swift in Sources */,
+				A10000010000000000000043 /* StatisticsView.swift in Sources */,
+				A10000010000000000000044 /* NoteSearchViewModel.swift in Sources */,
+				A10000010000000000000045 /* NoteSearchView.swift in Sources */,
+				A10000010000000000000046 /* BiometricAuthService.swift in Sources */,
+				A10000010000000000000047 /* BiometricLockView.swift in Sources */,
+				A10000010000000000000048 /* WidgetSnapshotStore.swift in Sources */,
+				A10000010000000000000049 /* WidgetSyncService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F30000010000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A20000010000000000000001 /* MockClock.swift in Sources */,
+				A20000010000000000000002 /* DailyBusinessRulesTests.swift in Sources */,
+				A20000010000000000000003 /* DateKeyAndTimezoneTests.swift in Sources */,
+				A20000010000000000000004 /* NoteValidationAndDraftTests.swift in Sources */,
+				A20000010000000000000005 /* V11StatsSearchReminderTests.swift in Sources */,
+				A20000010000000000000006 /* BiometricAuthLifecycleTests.swift in Sources */,
+				A20000010000000000000007 /* WidgetSnapshotRolloverTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F30000010000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A30000010000000000000001 /* DailyUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F30000010000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A40000010000000000000001 /* DailyWidgetsBundle.swift in Sources */,
+				A40000010000000000000002 /* DailyCheckInTimelineProvider.swift in Sources */,
+				A40000010000000000000003 /* DailyCheckInWidgetView.swift in Sources */,
+				A40000010000000000000004 /* DailyCheckInWidget.swift in Sources */,
+				A40000010000000000000005 /* WidgetSnapshotStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D20000010000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F10000010000000000000001 /* Daily */;
+			targetProxy = D10000010000000000000001 /* PBXContainerItemProxy */;
+		};
+		D20000010000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F10000010000000000000001 /* Daily */;
+			targetProxy = D10000010000000000000002 /* PBXContainerItemProxy */;
+		};
+		D20000010000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F10000010000000000000004 /* DailyWidgets */;
+			targetProxy = D10000010000000000000003 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		C10000010000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				B10000010000000000000039 /* vi */,
+				B10000010000000000000040 /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		H20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = 2;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.1.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		H20000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = 2;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.1.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		H20000010000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Daily/Resources/Daily.entitlements;
+				INFOPLIST_FILE = Daily/Resources/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyapp.Daily;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		H20000010000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Daily/Resources/Daily.entitlements;
+				INFOPLIST_FILE = Daily/Resources/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyapp.Daily;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		H20000010000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyapp.DailyUnitTests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Daily.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Daily";
+			};
+			name = Debug;
+		};
+		H20000010000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyapp.DailyUnitTests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Daily.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Daily";
+			};
+			name = Release;
+		};
+		H20000010000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyapp.DailyUITests;
+				TEST_TARGET_NAME = Daily;
+			};
+			name = Debug;
+		};
+		H20000010000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyapp.DailyUITests;
+				TEST_TARGET_NAME = Daily;
+			};
+			name = Release;
+		};
+		H20000010000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DailyWidgets/DailyWidgets.entitlements;
+				INFOPLIST_FILE = DailyWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyapp.Daily.DailyWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		H20000010000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DailyWidgets/DailyWidgets.entitlements;
+				INFOPLIST_FILE = DailyWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyapp.Daily.DailyWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		H10000010000000000000001 /* Build configuration list for PBXProject "Daily" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H20000010000000000000001 /* Debug */,
+				H20000010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		H10000010000000000000002 /* Build configuration list for PBXNativeTarget "Daily" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H20000010000000000000003 /* Debug */,
+				H20000010000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		H10000010000000000000003 /* Build configuration list for PBXNativeTarget "DailyUnitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H20000010000000000000005 /* Debug */,
+				H20000010000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		H10000010000000000000004 /* Build configuration list for PBXNativeTarget "DailyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H20000010000000000000007 /* Debug */,
+				H20000010000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		H10000010000000000000005 /* Build configuration list for PBXNativeTarget "DailyWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H20000010000000000000009 /* Debug */,
+				H20000010000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E10000010000000000000001 /* Project object */;
+}
